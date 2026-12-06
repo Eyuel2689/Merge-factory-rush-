@@ -19,7 +19,7 @@ import {
   CONSUMABLE_DEFINITIONS
 } from '../data/gameData';
 import { executeConsumableUse } from '../utils/consumables';
-import { getContractPayoutMultiplier } from '../utils/economy';
+import { getContractPayoutMultiplier, MAX_ENERGY_CAP } from '../utils/economy';
 import {
   executeBoardTap,
   executeBoardDrop,
@@ -58,6 +58,7 @@ import { OrderRewardModal } from './OrderRewardModal';
 import { InventoryView } from './InventoryView';
 import { ItemDetailModal } from './ItemDetailModal';
 import { AdRewardType } from './AdModal';
+import { triggerFrequentInterstitial } from '../services/admob';
 
 interface FactoryBoardProps {
   state: GameState;
@@ -143,6 +144,7 @@ export const FactoryBoard: React.FC<FactoryBoardProps> = ({
   const [flashCellIndex, setFlashCellIndex] = useState<number | null>(null);
   const [flashKind, setFlashKind] = useState<'merge' | 'spawn' | 'move' | null>(null);
   const [notice, setNotice] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
+  const [boosterNotice, setBoosterNotice] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
   const [showDailyModal, setShowDailyModal] = useState<boolean>(false);
   const [pendingOrder, setPendingOrder] = useState<Order | null>(null);
   const [showVault, setShowVault] = useState<boolean>(false);
@@ -152,12 +154,14 @@ export const FactoryBoard: React.FC<FactoryBoardProps> = ({
   const [dragState, setDragState] = useState<DragState | null>(null);
 
   const noticeTimerRef = useRef<number | null>(null);
+  const boosterNoticeTimerRef = useRef<number | null>(null);
   const flashTimerRef = useRef<number | null>(null);
   const pointerDownRef = useRef<{
     fromIdx: number;
     startX: number;
     startY: number;
     dragging: boolean;
+    allowVerticalDrag: boolean;
   } | null>(null);
   const suppressClickRef = useRef<boolean>(false);
   const stateRef = useRef(state);
@@ -169,6 +173,14 @@ export const FactoryBoard: React.FC<FactoryBoardProps> = ({
       window.clearTimeout(noticeTimerRef.current);
     }
     noticeTimerRef.current = window.setTimeout(() => setNotice(null), 2600);
+  }, []);
+
+  const showBoosterNotice = useCallback((text: string, type: 'success' | 'error' | 'info' = 'info') => {
+    setBoosterNotice({ text, type });
+    if (boosterNoticeTimerRef.current !== null) {
+      window.clearTimeout(boosterNoticeTimerRef.current);
+    }
+    boosterNoticeTimerRef.current = window.setTimeout(() => setBoosterNotice(null), 2800);
   }, []);
 
   const triggerCellFlash = useCallback((idx: number, kind: 'merge' | 'spawn' | 'move') => {
@@ -245,6 +257,11 @@ export const FactoryBoard: React.FC<FactoryBoardProps> = ({
         triggerConfetti({ particleCount: 38, spread: 52, origin: { y: 0.55 } });
       }
       showNotice(`${result.message} +${result.coinReward} Coins`, 'success');
+      if (willLevelUp || result.mergedItem.tier >= 5) {
+        setTimeout(() => {
+          void triggerFrequentInterstitial();
+        }, 450);
+      }
     },
     [onAddFloatingText, showNotice, triggerCellFlash]
   );
@@ -453,8 +470,18 @@ export const FactoryBoard: React.FC<FactoryBoardProps> = ({
 
       const dx = e.clientX - pd.startX;
       const dy = e.clientY - pd.startY;
-      if (!pd.dragging && Math.hypot(dx, dy) > 10) {
-        pd.dragging = true;
+      if (!pd.dragging) {
+        if (pd.allowVerticalDrag) {
+          if (Math.hypot(dx, dy) > 8) {
+            pd.dragging = true;
+          }
+        } else if (Math.abs(dx) > 10 && Math.abs(dx) >= Math.abs(dy)) {
+          pd.dragging = true;
+        } else if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) {
+          // User is swiping vertically to scroll the page; release pointer tracking cleanly
+          pointerDownRef.current = null;
+          return;
+        }
       }
 
       if (pd.dragging) {
@@ -489,13 +516,21 @@ export const FactoryBoard: React.FC<FactoryBoardProps> = ({
       }
     };
 
+    const handleScroll = () => {
+      if (pointerDownRef.current && !pointerDownRef.current.dragging) {
+        pointerDownRef.current = null;
+      }
+    };
+
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', handlePointerUp);
     window.addEventListener('pointercancel', handlePointerUp);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('pointercancel', handlePointerUp);
+      window.removeEventListener('scroll', handleScroll);
     };
   }, [handleBoardDrop]);
 
@@ -638,6 +673,9 @@ export const FactoryBoard: React.FC<FactoryBoardProps> = ({
       '#059669'
     );
     showNotice(`Contract shipped! +${totalCoinsEarned.toLocaleString()} Coins`, 'success');
+    setTimeout(() => {
+      void triggerFrequentInterstitial(true);
+    }, 500);
   };
 
   const handleQuickMergeSelected = () => {
@@ -684,7 +722,7 @@ export const FactoryBoard: React.FC<FactoryBoardProps> = ({
           () => {
             onUpdateState(prev => ({
               ...prev,
-              energy: Math.min(prev.maxEnergy, prev.energy + 15)
+              energy: Math.min(MAX_ENERGY_CAP, prev.energy + 15)
             }));
             soundManager.playSound('coin', state.settings.soundFx);
             showNotice('Energy refilled +15 ⚡!', 'success');
@@ -812,7 +850,7 @@ export const FactoryBoard: React.FC<FactoryBoardProps> = ({
         return {
           ...prev,
           board: nextBoard,
-          energy: Math.min(prev.maxEnergy, prev.energy + def.specialUse.powerValue)
+          energy: Math.min(MAX_ENERGY_CAP, prev.energy + def.specialUse.powerValue)
         };
       }
       return {
@@ -833,6 +871,7 @@ export const FactoryBoard: React.FC<FactoryBoardProps> = ({
     if (!preview.ok) {
       soundManager.playSound('error', state.settings.soundFx);
       showNotice(preview.message, 'error');
+      showBoosterNotice(preview.message, 'error');
       return;
     }
 
@@ -853,13 +892,16 @@ export const FactoryBoard: React.FC<FactoryBoardProps> = ({
       );
     }
     showNotice(preview.message, 'success');
+    showBoosterNotice(preview.message, 'success');
   };
 
   const handleRefillConsumableAd = (id: ConsumableId) => {
     const def = CONSUMABLE_DEFINITIONS[id];
     const current = state.consumables?.[id] || 0;
     if (current >= def.maxStock) {
-      showNotice(`${def.name} is already at full capacity.`, 'info');
+      const msg = `${def.name} is already at full capacity.`;
+      showNotice(msg, 'info');
+      showBoosterNotice(msg, 'info');
       return;
     }
 
@@ -877,7 +919,9 @@ export const FactoryBoard: React.FC<FactoryBoardProps> = ({
           };
         });
         soundManager.playSound('coin', state.settings.soundFx);
-        showNotice(`Refilled +1 ${def.name}!`, 'success');
+        const msg = `Refilled +1 ${def.name}!`;
+        showNotice(msg, 'success');
+        showBoosterNotice(msg, 'success');
       },
       `${def.name} (${def.badge})`
     );
@@ -976,7 +1020,7 @@ export const FactoryBoard: React.FC<FactoryBoardProps> = ({
                 <div className="flex items-center justify-between gap-1">
                   <div className="w-6 h-6 rounded-lg overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
                     {isImageSource(avatarSrc) ? (
-                      <img src={avatarSrc} alt={order.customerName} className="w-full h-full object-cover" />
+                      <img src={avatarSrc} alt={order.customerName} loading="eager" decoding="sync" className="w-full h-full object-cover" />
                     ) : (
                       <span className="text-xs">{avatarSrc}</span>
                     )}
@@ -1107,7 +1151,7 @@ export const FactoryBoard: React.FC<FactoryBoardProps> = ({
 
         {/* 5x5 Jewel-Like Tactile Board */}
         <div
-          className={`grid grid-cols-5 gap-2 p-2.5 rounded-2xl border shadow-inner touch-none ${boardTheme.tray}`}
+          className={`grid grid-cols-5 gap-2 p-2.5 rounded-2xl border shadow-inner touch-pan-y ${boardTheme.tray}`}
         >
           {state.board.map((cell, index) => {
             const rawItem = cell.item;
@@ -1171,7 +1215,8 @@ export const FactoryBoard: React.FC<FactoryBoardProps> = ({
                     fromIdx: index,
                     startX: e.clientX,
                     startY: e.clientY,
-                    dragging: false
+                    dragging: false,
+                    allowVerticalDrag: e.pointerType === 'mouse' || isSelected
                   };
                 }}
                 onClick={e => {
@@ -1184,6 +1229,8 @@ export const FactoryBoard: React.FC<FactoryBoardProps> = ({
                 } border border-white/60 border-b-[4px] ${
                   catMeta.bottomLip
                 } shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_2px_6px_rgba(15,23,42,0.14)] p-1 flex items-center justify-center cursor-grab active:cursor-grabbing transition-all duration-150 overflow-hidden ${
+                  isSelected ? 'touch-none' : 'touch-pan-y'
+                } ${
                   isDragSource
                     ? 'opacity-35 scale-95'
                     : dragWillMerge
@@ -1227,6 +1274,8 @@ export const FactoryBoard: React.FC<FactoryBoardProps> = ({
                     <img
                       src={itemDef.image}
                       alt={itemDef.name}
+                      loading="eager"
+                      decoding="sync"
                       className="w-full h-full object-cover rounded-xl border border-white/50 shadow-sm"
                       draggable={false}
                       referrerPolicy="no-referrer"
@@ -1260,6 +1309,8 @@ export const FactoryBoard: React.FC<FactoryBoardProps> = ({
                       <img
                         src={selectedItemDef.image}
                         alt={selectedItemDef.name}
+                        loading="eager"
+                        decoding="sync"
                         className="w-8 h-8 object-cover rounded-lg"
                       />
                     ) : (
@@ -1425,6 +1476,27 @@ export const FactoryBoard: React.FC<FactoryBoardProps> = ({
           <span className="text-[10px] font-semibold text-slate-500">Tap card for info · Ad-refillable</span>
         </div>
 
+        {boosterNotice && (
+          <div
+            className={`rounded-xl px-3 py-1.5 text-xs font-bold flex items-center gap-2 border ${
+              boosterNotice.type === 'success'
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                : boosterNotice.type === 'error'
+                ? 'bg-rose-50 border-rose-300 text-rose-900'
+                : 'bg-sky-50 border-sky-200 text-sky-900'
+            }`}
+          >
+            {boosterNotice.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            ) : boosterNotice.type === 'error' ? (
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            ) : (
+              <Sparkles className="w-4 h-4 text-sky-600 shrink-0" />
+            )}
+            <span className="truncate">{boosterNotice.text}</span>
+          </div>
+        )}
+
         <div className="grid grid-cols-2 gap-2">
           {CONSUMABLE_LIST.map(con => {
             const stock = state.consumables?.[con.id] || 0;
@@ -1501,6 +1573,8 @@ export const FactoryBoard: React.FC<FactoryBoardProps> = ({
             <img
               src={draggedItemDef.image}
               alt={draggedItemDef.name}
+              loading="eager"
+              decoding="sync"
               className="w-10 h-10 object-cover rounded-xl"
             />
           ) : (

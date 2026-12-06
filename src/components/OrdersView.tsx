@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { soundManager } from '../utils/audio';
 import { triggerConfetti } from '../utils/confettiSafe';
-import { isInterstitialReady, showNativeInterstitialAd } from '../services/admob';
+import { triggerFrequentInterstitial } from '../services/admob';
 import { recordDailyMissionProgress } from '../utils/dailyMissions';
 import { getContractPayoutMultiplier } from '../utils/economy';
 import { DailyMissionsView } from './DailyMissionsView';
@@ -242,14 +242,11 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
     if (earningsMultiplier === 2) {
       onTriggerRewardedAd('double_earnings', fulfillAction);
     } else {
-      // Always ship orders immediately face-to-face without trapping the user behind a loading overlay
+      // Ship order immediately face-to-face, then check priority-paced interstitial ad
       fulfillAction();
-      const nextCount = state.stats.totalOrdersCompleted + 1;
-      if (nextCount > 0 && nextCount % 4 === 0 && isInterstitialReady()) {
-        setTimeout(() => {
-          void showNativeInterstitialAd();
-        }, 350);
-      }
+      setTimeout(() => {
+        void triggerFrequentInterstitial(true);
+      }, 500);
     }
   };
 
@@ -367,7 +364,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                         {(() => {
                           const avatarSrc = resolveCustomerAvatar(order.customerAvatar);
                           return isImageSource(avatarSrc) ? (
-                            <img src={avatarSrc} alt={order.customerName} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                            <img src={avatarSrc} alt={order.customerName} loading="eager" decoding="sync" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                           ) : (
                             <span>{avatarSrc || '👤'}</span>
                           );
@@ -414,7 +411,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                           >
                             <div className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
                               {itemDef.image ? (
-                                <img src={itemDef.image} alt={itemDef.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                                <img src={itemDef.image} alt={itemDef.name} loading="eager" decoding="sync" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                               ) : (
                                 <span className="text-lg">{itemDef.icon}</span>
                               )}

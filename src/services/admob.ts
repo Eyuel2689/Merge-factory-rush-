@@ -23,12 +23,20 @@ export interface NativeAdResult {
 const IS_TEST_MODE = import.meta.env.VITE_ADMOB_TEST_MODE === 'true';
 const PREPARE_TIMEOUT_MS = 8000;
 const INTERSTITIAL_CLOSE_TIMEOUT_MS = 10000;
+const INITIAL_INTERSTITIAL_GRACE_MS = 25000;
+const INTERSTITIAL_COOLDOWN_MS = 45000;
+const PRIORITY_INTERSTITIAL_COOLDOWN_MS = 25000;
 
 let initPromise: Promise<void> | null = null;
 let rewardedLoadPromise: Promise<string | null> | null = null;
 let interstitialLoadPromise: Promise<string | null> | null = null;
 let preparedRewardedUnitId: string | null = null;
 let preparedInterstitialUnitId: string | null = null;
+let isAdCurrentlyOpen = false;
+const appSessionStartedAt = Date.now();
+let lastInterstitialShownAt = 0;
+let preloadRetryTimer: ReturnType<typeof setTimeout> | null = null;
+let webInterstitialHandler: (() => void) | null = null;
 
 function withTimeout<T>(promise: Promise<T>, ms: number, timeoutMessage: string): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -64,6 +72,23 @@ export function isInterstitialReady(): boolean {
 export function isRewardedReady(): boolean {
   if (!isNativeAdMob()) return false;
   return Boolean(preparedRewardedUnitId);
+}
+
+export function registerWebInterstitialHandler(handler: (() => void) | null): void {
+  webInterstitialHandler = handler;
+}
+
+export function markAdShown(): void {
+  lastInterstitialShownAt = Date.now();
+}
+
+function scheduleInterstitialPreload(delayMs = 1000): void {
+  if (!isNativeAdMob() || preparedInterstitialUnitId) return;
+  if (preloadRetryTimer) clearTimeout(preloadRetryTimer);
+  preloadRetryTimer = setTimeout(() => {
+    preloadRetryTimer = null;
+    void preloadInterstitialAd();
+  }, delayMs);
 }
 
 export async function initAdMob(): Promise<void> {
@@ -166,6 +191,7 @@ export async function preloadInterstitialAd(): Promise<string | null> {
     } catch (err) {
       preparedInterstitialUnitId = null;
       console.warn('Interstitial ad preload failed:', err);
+      scheduleInterstitialPreload(2500);
       return null;
     } finally {
       interstitialLoadPromise = null;
@@ -196,6 +222,7 @@ export async function showNativeRewardedAd(): Promise<NativeAdResult> {
   }
 
   preparedRewardedUnitId = null;
+  isAdCurrentlyOpen = true;
 
   let dismissedHandle: PluginListenerHandle | null = null;
   let failedHandle: PluginListenerHandle | null = null;
@@ -222,6 +249,7 @@ export async function showNativeRewardedAd(): Promise<NativeAdResult> {
       new Promise<void>(resolve => setTimeout(resolve, 600))
     ]);
 
+    lastInterstitialShownAt = Date.now();
     void preloadRewardedAd();
     return { completed: true };
   } catch (err: unknown) {
@@ -245,6 +273,7 @@ export async function showNativeRewardedAd(): Promise<NativeAdResult> {
       error: errObj?.message || 'Unable to show ad right now. Please try again.'
     };
   } finally {
+    isAdCurrentlyOpen = false;
     await dismissedHandle?.remove().catch(() => {});
     await failedHandle?.remove().catch(() => {});
   }
@@ -252,6 +281,10 @@ export async function showNativeRewardedAd(): Promise<NativeAdResult> {
 
 export async function showNativeInterstitialAd(): Promise<NativeAdResult> {
   if (!isNativeAdMob()) {
+    return { completed: true };
+  }
+
+  if (isAdCurrentlyOpen) {
     return { completed: true };
   }
 
@@ -263,6 +296,7 @@ export async function showNativeInterstitialAd(): Promise<NativeAdResult> {
   }
 
   preparedInterstitialUnitId = null;
+  isAdCurrentlyOpen = true;
 
   let dismissedHandle: PluginListenerHandle | null = null;
   let failedHandle: PluginListenerHandle | null = null;
@@ -290,15 +324,59 @@ export async function showNativeInterstitialAd(): Promise<NativeAdResult> {
       adId: unitIdToShow
     });
     await waitForClose;
-    void preloadInterstitialAd();
+    lastInterstitialShownAt = Date.now();
+    scheduleInterstitialPreload(300);
     return { completed: true };
   } catch (err) {
     console.warn('Interstitial show skipped:', err);
-    void preloadInterstitialAd();
+    scheduleInterstitialPreload(1200);
     return { completed: true };
   } finally {
+    isAdCurrentlyOpen = false;
     if (timer) clearTimeout(timer);
     await dismissedHandle?.remove().catch(() => {});
     await failedHandle?.remove().catch(() => {});
   }
+}
+
+export function triggerFrequentInterstitial(isPriorityBreak = false): boolean {
+  if (isAdCurrentlyOpen) return false;
+  const now = Date.now();
+
+  // Give players a short uninterrupted grace window right after opening the game
+  if (lastInterstitialShownAt === 0 && now - appSessionStartedAt < INITIAL_INTERSTITIAL_GRACE_MS) {
+    if (isNativeAdMob() && !preparedInterstitialUnitId) {
+      void preloadInterstitialAd();
+    }
+    return false;
+  }
+
+  const requiredCooldown = isPriorityBreak
+    ? PRIORITY_INTERSTITIAL_COOLDOWN_MS
+    : INTERSTITIAL_COOLDOWN_MS;
+
+  if (lastInterstitialShownAt > 0 && now - lastInterstitialShownAt < requiredCooldown) {
+    if (isNativeAdMob() && !preparedInterstitialUnitId) {
+      void preloadInterstitialAd();
+    }
+    return false;
+  }
+
+  if (isNativeAdMob()) {
+    if (!preparedInterstitialUnitId) {
+      void preloadInterstitialAd();
+      return false;
+    }
+    lastInterstitialShownAt = now;
+    void showNativeInterstitialAd();
+    return true;
+  }
+
+  if (webInterstitialHandler) {
+    lastInterstitialShownAt = now;
+    webInterstitialHandler();
+    return true;
+  }
+
+  return false;
 }

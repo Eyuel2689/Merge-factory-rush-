@@ -287,7 +287,7 @@ export const AdModal: React.FC<AdModalProps> = ({ rewardType, adDetail, onComple
               : isConsumableRefill
               ? adDetail || 'Consumable Refill Ad'
               : isArcade
-              ? adDetail || (rewardType === 'arcade_spins' ? 'Unlock +3 Casino Spins' : 'Arcade Bonus Entry')
+              ? adDetail || (rewardType === 'arcade_spins' ? 'Unlock +1 Casino Spin' : 'Arcade Bonus Entry')
               : 'Sponsored Grant'}
           </h3>
           <p className="text-xs text-slate-600 mt-1">
@@ -299,7 +299,7 @@ export const AdModal: React.FC<AdModalProps> = ({ rewardType, adDetail, onComple
               ? 'Watch the short sponsor brief to refill +1 consumable charge.'
               : isArcade
               ? rewardType === 'arcade_spins'
-                ? 'Watch the short sponsor brief to unlock +3 Casino Spins.'
+                ? 'Watch the short sponsor brief to unlock +1 Casino Spin.'
                 : 'Complete the short sponsor brief to unlock your free Arcade play.'
               : 'Complete the full brief to receive your supply grant.'}
           </p>

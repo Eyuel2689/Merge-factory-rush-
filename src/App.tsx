@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { GameState, FloatingTextData } from './types';
-import { createInitialState } from './data/gameData';
+import { createInitialState, preloadAllGameImages } from './data/gameData';
 import { loadGame, saveGame } from './utils/storage';
 import { soundManager } from './utils/audio';
 import { checkAndResetDailyState } from './utils/dailyMissions';
-import { getPlantIncomeMultiplier, getLocalTodayString } from './utils/economy';
+import { getPlantIncomeMultiplier, getLocalTodayString, MAX_ENERGY_CAP } from './utils/economy';
 
 import { TopBar } from './components/TopBar';
 import { BottomNav, TabType } from './components/BottomNav';
@@ -19,7 +19,7 @@ import { AdModal, AdRewardType } from './components/AdModal';
 import { FloatingText } from './components/FloatingText';
 import { OnlineRequiredOverlay } from './components/PWAInstallButton';
 import { useOnlineStatus } from './hooks/usePWAInstall';
-import { initAdMob } from './services/admob';
+import { initAdMob, markAdShown, registerWebInterstitialHandler, triggerFrequentInterstitial } from './services/admob';
 
 export default function App() {
   const { isOnline, isChecking, recheckConnection } = useOnlineStatus();
@@ -43,8 +43,16 @@ export default function App() {
     gameStateRef.current = gameState;
   }, [gameState]);
 
-  // Load saved state on mount
+  const activeAdRef = React.useRef(activeAd);
+  activeAdRef.current = activeAd;
+  const offlineDataRef = React.useRef(offlineData);
+  offlineDataRef.current = offlineData;
+  const isOnlineRef = React.useRef(isOnline);
+  isOnlineRef.current = isOnline;
+
+  // Load saved state on mount & wire frequent interstitials
   useEffect(() => {
+    preloadAllGameImages();
     const { state, offlineCoins, offlineSeconds } = loadGame();
     setGameState(state);
 
@@ -57,6 +65,15 @@ export default function App() {
     }
 
     void initAdMob();
+
+    registerWebInterstitialHandler(() => {
+      if (!isOnlineRef.current || activeAdRef.current || offlineDataRef.current) return;
+      setActiveAd({ rewardType: 'interstitial', onComplete: () => {} });
+    });
+
+    return () => {
+      registerWebInterstitialHandler(null);
+    };
   }, []);
 
   // Periodic Auto-Save (every 2s) & On Window Unload
@@ -120,18 +137,22 @@ export default function App() {
     return () => clearInterval(timer);
   }, [isOnline]);
 
-  // Energy Regeneration Tick driven by chosen Play Mode (Relaxed 5s / Express 6s / Standard 8s)
+  // Energy Regeneration Tick driven by chosen Play Mode (Relaxed 5s / Express 6s / Standard 8s) & Turbo Energy Core
   const playMode = gameState.settings?.playMode || 'standard';
-  const energyIntervalMs = playMode === 'relaxed' ? 5000 : playMode === 'express' ? 6000 : 8000;
+  const baseEnergyIntervalMs = playMode === 'relaxed' ? 5000 : playMode === 'express' ? 6000 : 8000;
+  const energyCoreLevel = Math.max(0, Number(gameState.premiumPerks?.energyCoreUpgrades) || 0);
+  const energyIntervalMs = Math.max(2500, baseEnergyIntervalMs - energyCoreLevel * 700);
 
   useEffect(() => {
     if (!isOnline) return;
     const timer = setInterval(() => {
       setGameState(prev => {
-        if (prev.energy >= prev.maxEnergy) return prev;
+        const cap = Math.min(MAX_ENERGY_CAP, prev.maxEnergy || MAX_ENERGY_CAP);
+        if (prev.energy >= cap) return prev;
         return {
           ...prev,
-          energy: Math.min(prev.maxEnergy, prev.energy + 1)
+          maxEnergy: MAX_ENERGY_CAP,
+          energy: Math.min(cap, prev.energy + 1)
         };
       });
     }, energyIntervalMs);
@@ -214,11 +235,14 @@ export default function App() {
         onUpdateState={setGameState}
         onOpenEnergyRefill={() => {
           setMarketSubTab('consumables');
-          setActiveTab('shop');
+          if (activeTab !== 'shop') {
+            setActiveTab('shop');
+            void triggerFrequentInterstitial();
+          }
         }}
-        onOpenSettings={() =>
-          setActiveTab(prev => (prev === 'settings' ? 'factory' : 'settings'))
-        }
+        onOpenSettings={() => {
+          setActiveTab(prev => (prev === 'settings' ? 'factory' : 'settings'));
+        }}
         isSettingsOpen={activeTab === 'settings'}
       />
 
@@ -306,7 +330,11 @@ export default function App() {
           if (tab === 'shop') {
             setMarketSubTab('marketplace');
           }
+          const isTabChange = tab !== activeTab;
           setActiveTab(tab);
+          if (isTabChange) {
+            void triggerFrequentInterstitial();
+          }
         }}
         unclaimedAchievementsCount={unclaimedAchievementsCount}
         unfulfilledOrdersCount={unfulfilledOrdersCount}
@@ -333,10 +361,14 @@ export default function App() {
           adDetail={activeAd.adDetail}
           onComplete={() => {
             const cb = activeAd.onComplete;
+            markAdShown();
             setActiveAd(null);
             if (cb) cb();
           }}
-          onClose={() => setActiveAd(null)}
+          onClose={() => {
+            markAdShown();
+            setActiveAd(null);
+          }}
         />
       )}
 

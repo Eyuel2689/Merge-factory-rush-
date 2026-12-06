@@ -162,6 +162,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                       <img
                         src={itemDef.image}
                         alt={itemDef.name}
+                        loading="eager"
+                        decoding="sync"
                         className="w-10 h-10 object-cover rounded-lg shadow-sm"
                         referrerPolicy="no-referrer"
                       />

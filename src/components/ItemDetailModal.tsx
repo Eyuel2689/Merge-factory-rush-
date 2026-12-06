@@ -175,6 +175,8 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
               <img
                 src={item.image}
                 alt={item.name}
+                loading="eager"
+                decoding="sync"
                 className="w-full h-full object-cover rounded-xl"
                 referrerPolicy="no-referrer"
               />

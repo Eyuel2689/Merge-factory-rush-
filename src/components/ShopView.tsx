@@ -42,7 +42,8 @@ import {
   restoreOwnedNonConsumableIds,
   isNativeBillingPlatform
 } from '../services/iap';
-import { IAP_SKU_CONTRACT_SEAL, IAP_SKU_GOLDEN_TURBINE } from '../utils/economy';
+import { IAP_SKU_CONTRACT_SEAL, IAP_SKU_GOLDEN_TURBINE, MAX_ENERGY_CAP } from '../utils/economy';
+import { triggerFrequentInterstitial } from '../services/admob';
 import type { Product } from '@capgo/native-purchases';
 
 export type MarketSubTab = 'marketplace' | 'consumables' | 'premium' | 'currency' | 'daily';
@@ -187,21 +188,20 @@ export const ShopView: React.FC<ShopViewProps> = ({
           ? [...prevOwned, item.productId]
           : prevOwned;
 
-      const addMaxEnergy =
-        item.productId === IAP_SKU_GOLDEN_TURBINE && !alreadyOwned ? 10 : 0;
       const addVaultSlots =
         item.productId === IAP_SKU_CONTRACT_SEAL && !alreadyOwned ? 8 : 0;
 
-      const nextMaxEnergy = prev.maxEnergy + addMaxEnergy;
+      const turbineRefill =
+        item.productId === IAP_SKU_GOLDEN_TURBINE && !alreadyOwned ? MAX_ENERGY_CAP : 0;
       const nextEnergy = Math.min(
-        nextMaxEnergy,
-        prev.energy + (item.reward.energy || 0) + addMaxEnergy
+        MAX_ENERGY_CAP,
+        prev.energy + (item.reward.energy || 0) + turbineRefill
       );
 
       return {
         ...prev,
         gems: prev.gems + (item.reward.gems || 0),
-        maxEnergy: nextMaxEnergy,
+        maxEnergy: MAX_ENERGY_CAP,
         energy: nextEnergy,
         maxInventoryCapacity: prev.maxInventoryCapacity + addVaultSlots,
         board: nextBoard,
@@ -267,13 +267,12 @@ export const ShopView: React.FC<ShopViewProps> = ({
         const curOwned = prev.ownedIapIds || [];
         const newlyRestored = res.ownedIds.filter(id => !curOwned.includes(id));
         if (newlyRestored.length === 0) return prev;
-        const addMaxEnergy = newlyRestored.includes(IAP_SKU_GOLDEN_TURBINE) ? 10 : 0;
         const addVault = newlyRestored.includes(IAP_SKU_CONTRACT_SEAL) ? 8 : 0;
         return {
           ...prev,
           ownedIapIds: Array.from(new Set([...curOwned, ...newlyRestored])),
-          maxEnergy: prev.maxEnergy + addMaxEnergy,
-          energy: Math.min(prev.maxEnergy + addMaxEnergy, prev.energy + addMaxEnergy),
+          maxEnergy: MAX_ENERGY_CAP,
+          energy: Math.min(MAX_ENERGY_CAP, prev.energy),
           maxInventoryCapacity: prev.maxInventoryCapacity + addVault
         };
       });
@@ -334,6 +333,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
     triggerConfetti({ particleCount: 28, spread: 50, origin: { y: 0.55 } });
     notify(`Bought +1 ${def.name}!`, 'success');
     onAddFloatingText?.(`+1 ${def.name}`, window.innerWidth / 2, window.innerHeight / 2, '#059669');
+    setTimeout(() => void triggerFrequentInterstitial(), 250);
   };
 
   const handleRefillConsumableWithAd = (id: ConsumableId) => {
@@ -396,14 +396,14 @@ export const ShopView: React.FC<ShopViewProps> = ({
         [perk.id]: curLvl + 1
       };
 
-      const nextMaxEnergy = perk.id === 'energyCoreUpgrades' ? prev.maxEnergy + 5 : prev.maxEnergy;
-      const nextEnergy = perk.id === 'energyCoreUpgrades' ? Math.min(nextMaxEnergy, prev.energy + 5) : prev.energy;
+      const nextEnergy =
+        perk.id === 'energyCoreUpgrades' ? Math.min(MAX_ENERGY_CAP, prev.energy + 5) : Math.min(MAX_ENERGY_CAP, prev.energy);
       const nextVaultCap = perk.id === 'vaultExpansions' ? prev.maxInventoryCapacity + 4 : prev.maxInventoryCapacity;
 
       return {
         ...prev,
         gems: prev.gems - gCost,
-        maxEnergy: nextMaxEnergy,
+        maxEnergy: MAX_ENERGY_CAP,
         energy: nextEnergy,
         maxInventoryCapacity: nextVaultCap,
         premiumPerks: nextPerks
@@ -478,7 +478,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
         ...prev,
         coins: currency === 'coins' ? prev.coins - crate.coinPrice! : prev.coins,
         gems: currency === 'gems' ? prev.gems - crate.gemPrice : prev.gems,
-        energy: Math.min(prev.maxEnergy, prev.energy + crate.bonusEnergy),
+        energy: Math.min(MAX_ENERGY_CAP, prev.energy + crate.bonusEnergy),
         board: nextBoard,
         inventory: nextInventory,
         consumables: nextConsumables,
@@ -499,6 +499,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
       energy: crate.bonusEnergy,
       badgeText: `T${rolledTier} ${rolledDef.name}`
     });
+    setTimeout(() => void triggerFrequentInterstitial(), 350);
   };
 
   const handleBuyCoinsWithGems = (gemCost: number, coinGain: number, tierLabel: string) => {
@@ -541,7 +542,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
     onUpdateState(prev => ({
       ...prev,
       coins: prev.coins + freeCoins,
-      energy: Math.min(prev.maxEnergy, prev.energy + freeEnergy),
+      energy: Math.min(MAX_ENERGY_CAP, prev.energy + freeEnergy),
       stats: {
         ...prev.stats,
         totalCoinsEarned: prev.stats.totalCoinsEarned + freeCoins
@@ -611,6 +612,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
             onClick={() => {
               soundManager.playSound('click', state.settings.soundFx);
               setActiveTab(tab.id);
+              void triggerFrequentInterstitial();
             }}
             className={`py-2 px-1 rounded-lg text-[11px] font-bold transition cursor-pointer whitespace-nowrap truncate ${
               activeTab === tab.id
@@ -1079,7 +1081,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
                 onTriggerRewardedAd('energy', () => {
                   onUpdateState(prev => ({
                     ...prev,
-                    energy: Math.min(prev.maxEnergy, prev.energy + 12)
+                    energy: Math.min(MAX_ENERGY_CAP, prev.energy + 12)
                   }));
                   notify('+12 Energy restored.', 'success');
                   onAddFloatingText?.('+12 Energy', window.innerWidth / 2, window.innerHeight / 2, '#059669');

@@ -336,7 +336,7 @@ export const MarketplacePanel: React.FC<MarketplacePanelProps> = ({
                     className={`w-11 h-11 rounded-xl bg-gradient-to-br ${def.bgGradient} border flex items-center justify-center shrink-0 overflow-hidden shadow-sm`}
                   >
                     {def.image ? (
-                      <img src={def.image} alt={def.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                      <img src={def.image} alt={def.name} loading="eager" decoding="sync" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                     ) : (
                       <span className="text-xl">{def.icon}</span>
                     )}
@@ -405,7 +405,7 @@ export const MarketplacePanel: React.FC<MarketplacePanelProps> = ({
                       className={`w-11 h-11 rounded-xl bg-gradient-to-br ${def.bgGradient} border flex items-center justify-center shrink-0 overflow-hidden shadow-sm`}
                     >
                       {def.image ? (
-                        <img src={def.image} alt={def.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                        <img src={def.image} alt={def.name} loading="eager" decoding="sync" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                       ) : (
                         <span className="text-xl">{def.icon}</span>
                       )}

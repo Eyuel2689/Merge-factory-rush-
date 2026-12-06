@@ -17,6 +17,41 @@ import imgAvatarMia from '../assets/images/avatar_brunette_mia_1785111618094.jpg
 import imgAvatarScarlett from '../assets/images/avatar_redhead_scarlett_1785111630697.jpg';
 import imgAvatarRichard from '../assets/images/avatar_gentleman_richard_1785111644836.jpg';
 
+export const ALL_GAME_IMAGE_URLS: string[] = [
+  imgTimberJoinery,
+  imgGeneratorBox,
+  imgExecutiveChair,
+  imgAlloyTurbine,
+  imgBlueRotaryPhone,
+  imgHandheldConsole,
+  imgGamepadTwin,
+  imgDesktopPc,
+  imgCashBundle,
+  imgPinkGemStar,
+  imgMineralSapphire,
+  imgAvatarMia,
+  imgAvatarScarlett,
+  imgAvatarRichard,
+];
+
+const preloadedImageCache: HTMLImageElement[] = [];
+let hasPreloadedImages = false;
+
+export function preloadAllGameImages(): void {
+  if (hasPreloadedImages || typeof Image === 'undefined') return;
+  hasPreloadedImages = true;
+
+  for (const src of ALL_GAME_IMAGE_URLS) {
+    const img = new Image();
+    img.decoding = 'sync';
+    img.src = src;
+    if (typeof img.decode === 'function') {
+      img.decode().catch(() => {});
+    }
+    preloadedImageCache.push(img);
+  }
+}
+
 export const ALL_ITEM_DEFINITIONS: Record<string, ItemDefinition> = {
   // TIMBER & JOINERY (Structural Contracts)
   wood_1: {
@@ -477,10 +512,10 @@ export const PREMIUM_PERK_DEFS: PremiumPerkDef[] = [
   },
   {
     id: 'energyCoreUpgrades',
-    name: 'Expanded Energy Core',
+    name: 'Turbo Energy Core',
     icon: '🔋',
-    shortDesc: 'Permanently increases your maximum Energy tank capacity by +5.',
-    effectPerLevel: '+5 Max Energy / lvl',
+    shortDesc: 'Speeds up passive Energy recharge by 0.7s per level (25 Energy cap).',
+    effectPerLevel: '-0.7s Recharge / lvl',
     maxLevel: 5,
     baseGemCost: 6,
     gemStep: 5,

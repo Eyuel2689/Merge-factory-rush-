@@ -1,7 +1,7 @@
 import { GameState, ConsumableId } from '../types';
 import { CONSUMABLE_DEFINITIONS, getItemDef, getMaxTierForCategory } from '../data/gameData';
 import { recordDailyMissionProgress } from './dailyMissions';
-import { getPlantIncomeMultiplier } from './economy';
+import { getPlantIncomeMultiplier, MAX_ENERGY_CAP } from './economy';
 
 export interface ConsumableUseResult {
   nextState: GameState;
@@ -29,15 +29,16 @@ export function executeConsumableUse(prev: GameState, id: ConsumableId): Consuma
   };
 
   if (id === 'energy_cell') {
-    if (prev.energy >= prev.maxEnergy) {
+    const energyCap = Math.min(MAX_ENERGY_CAP, prev.maxEnergy || MAX_ENERGY_CAP);
+    if (prev.energy >= energyCap) {
       return {
         nextState: prev,
         ok: false,
-        message: 'Energy grid is already at full capacity.'
+        message: `Energy is already at full capacity (${energyCap}/${energyCap}).`
       };
     }
 
-    const nextEnergy = Math.min(prev.maxEnergy, prev.energy + 15);
+    const nextEnergy = Math.min(energyCap, prev.energy + 15);
     const gained = nextEnergy - prev.energy;
     return {
       nextState: {
@@ -46,8 +47,8 @@ export function executeConsumableUse(prev: GameState, id: ConsumableId): Consuma
         consumables: nextConsumables
       },
       ok: true,
-      message: `Restored +${gained} Energy`,
-      floatingText: { text: `+${gained} Energy`, color: '#059669' }
+      message: `Charged +${gained} Energy (${nextEnergy}/${energyCap})`,
+      floatingText: { text: `+${gained} ⚡`, color: '#059669' }
     };
   }
 

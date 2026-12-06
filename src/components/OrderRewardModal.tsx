@@ -40,6 +40,8 @@ export const OrderRewardModal: React.FC<OrderRewardModalProps> = ({
               <img
                 src={avatarSrc}
                 alt={order.customerName}
+                loading="eager"
+                decoding="sync"
                 className="w-full h-full object-cover"
                 referrerPolicy="no-referrer"
               />

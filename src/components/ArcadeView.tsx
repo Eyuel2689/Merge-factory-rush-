@@ -14,9 +14,10 @@ import {
 import { soundManager } from '../utils/audio';
 import { triggerConfetti } from '../utils/confettiSafe';
 import { recordDailyMissionProgress } from '../utils/dailyMissions';
-import { getLocalTodayString } from '../utils/economy';
+import { getLocalTodayString, MAX_ENERGY_CAP } from '../utils/economy';
 import { CONSUMABLE_DEFINITIONS, getItemDef } from '../data/gameData';
 import { AdRewardType } from './AdModal';
+import { triggerFrequentInterstitial } from '../services/admob';
 
 interface ArcadeViewProps {
   state: GameState;
@@ -258,17 +259,17 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
             ...prev,
             arcade: {
               ...prevArcade,
-              dailyCasinoSpinsLeft: baseLeft + 3,
+              dailyCasinoSpinsLeft: baseLeft + 1,
               lastSpinResetDate: todayStr
             }
           };
         });
         soundManager.playSound('upgrade', state.settings.soundFx);
         triggerConfetti({ particleCount: 40, spread: 55, origin: { y: 0.45 } });
-        notify('+3 Casino Spins unlocked!', 'win');
-        onAddFloatingText?.('+3 Casino Spins', window.innerWidth / 2, window.innerHeight * 0.36, '#7C3AED');
+        notify('+1 Casino Spin unlocked!', 'win');
+        onAddFloatingText?.('+1 Casino Spin', window.innerWidth / 2, window.innerHeight * 0.36, '#7C3AED');
       },
-      'Unlock +3 Casino Spins'
+      'Unlock +1 Casino Spin'
     );
   };
 
@@ -319,7 +320,7 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
 
     if (mode !== 'ad' && nonAdSpinsLeft <= 0) {
       soundManager.playSound('error', state.settings.soundFx);
-      notify('0 Casino spins left without ads! Watch an ad to unlock +3 Spins.', 'error');
+      notify('0 Casino spins left without ads! Watch an ad to unlock +1 Spin.', 'error');
       handleWatchAdForSpins();
       return;
     }
@@ -407,7 +408,7 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
       } else if (slice.rewardType === 'energy') {
         onUpdateState(prev => ({
           ...prev,
-          energy: Math.min(prev.maxEnergy, prev.energy + slice.amount),
+          energy: Math.min(MAX_ENERGY_CAP, prev.energy + slice.amount),
           arcade: {
             ...prev.arcade,
             totalSpins: (prev.arcade?.totalSpins || 0) + 1,
@@ -481,6 +482,7 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
         triggerConfetti({ particleCount: 45, spread: 60, origin: { y: 0.45 } });
         notify(`Wheel Won: T3 ${partDef.name}!`, 'win');
       }
+      scheduleTimer(() => void triggerFrequentInterstitial(), 500);
     }, 3100);
   };
 
@@ -490,7 +492,7 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
 
     if (nonAdSpinsLeft <= 0) {
       soundManager.playSound('error', state.settings.soundFx);
-      notify('0 Casino spins left without ads! Watch an ad to unlock +3 Spins.', 'error');
+      notify('0 Casino spins left without ads! Watch an ad to unlock +1 Spin.', 'error');
       handleWatchAdForSpins();
       return;
     }
@@ -587,6 +589,7 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
         notify(msg, 'info');
       }
       setSlotLastResult(msg);
+      scheduleTimer(() => void triggerFrequentInterstitial(), 500);
     }, 950);
   };
 
@@ -614,6 +617,7 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
       soundManager.playSound('coin', state.settings.soundFx);
       notify('No triple match — Salvage Cashback +100 Coins!', 'info');
     }
+    scheduleTimer(() => void triggerFrequentInterstitial(), 500);
   };
 
   const handleBuyScratchTicket = () => {
@@ -691,6 +695,7 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
         setDiceLastResult(msg);
         notify(msg, 'info');
       }
+      scheduleTimer(() => void triggerFrequentInterstitial(), 500);
     }, 550);
   };
 
@@ -729,7 +734,7 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
         return {
           ...prev,
           gems: prev.gems + prize.gems,
-          energy: Math.min(prev.maxEnergy, prev.energy + prize.energy),
+          energy: Math.min(MAX_ENERGY_CAP, prev.energy + prize.energy),
           consumables: nextConsumables
         };
       });
@@ -739,6 +744,7 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
     triggerConfetti({ particleCount: prize.tier === 'grand' ? 65 : 30, spread: 60, origin: { y: 0.5 } });
     notify(`Safe #${idx + 1} cracked: ${prize.label}!`, 'win');
     onAddFloatingText?.(prize.label, window.innerWidth / 2, window.innerHeight * 0.45, '#7C3AED');
+    scheduleTimer(() => void triggerFrequentInterstitial(), 500);
   };
 
   const handleResetSafes = () => {
@@ -788,7 +794,7 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
           </div>
         </div>
 
-        {/* Non-Ad Spin Pass Limit Bar (3 Free/Coin Spins -> Watch Ad for +3 More) */}
+        {/* Non-Ad Spin Pass Limit Bar (3 Free/Coin Spins -> Watch Ad for +1 Spin) */}
         <div
           className={`rounded-xl p-2.5 border flex items-center justify-between gap-2 ${
             nonAdSpinsLeft > 0
@@ -825,7 +831,7 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
             className="px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-[11px] flex items-center gap-1 shadow-sm cursor-pointer active:scale-95 transition shrink-0"
           >
             <PlayCircle className="w-3.5 h-3.5 shrink-0" />
-            <span>+3 Spins · Ad</span>
+            <span>+1 Spin · Ad</span>
           </button>
         </div>
       </div>
@@ -859,6 +865,7 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
             onClick={() => {
               soundManager.playSound('click', state.settings.soundFx);
               setGameTab(tab.id);
+              void triggerFrequentInterstitial();
             }}
             className={`py-2 px-1 rounded-lg text-[11px] font-bold transition cursor-pointer whitespace-nowrap truncate ${
               gameTab === tab.id
@@ -877,7 +884,7 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
           <div className="text-center">
             <h3 className="text-sm font-extrabold text-slate-900">Lucky Draw Prize Wheel</h3>
             <p className="text-[11px] text-slate-500">
-              Uses 1 Casino Spin (limit 3 without ads) · Watch Ad anytime to spin or add +3 Spins
+              Uses 1 Casino Spin (limit 3 without ads) · Watch Ad anytime for +1 Spin
             </p>
           </div>
 
@@ -965,7 +972,7 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
                   className="py-2.5 px-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-[11px] flex items-center justify-center gap-1 shadow-sm cursor-pointer active:scale-95 transition disabled:opacity-60"
                 >
                   <PlayCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span>0 Left · +3 Spins Ad</span>
+                  <span>0 Left · +1 Spin Ad</span>
                 </button>
               )}
 
@@ -1065,7 +1072,7 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
               className="w-full py-3 rounded-xl bg-gradient-to-r from-violet-600 to-rose-600 hover:from-violet-500 hover:to-rose-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm cursor-pointer active:scale-95 transition"
             >
               <PlayCircle className="w-4 h-4" />
-              <span>0 Spins Left · Watch Ad (+3 Spins)</span>
+              <span>0 Spins Left · Watch Ad (+1 Spin)</span>
             </button>
           )}
 

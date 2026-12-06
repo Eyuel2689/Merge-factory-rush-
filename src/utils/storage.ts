@@ -1,7 +1,7 @@
 import { GameState, BoardTheme } from '../types';
 import { createInitialState } from '../data/gameData';
 import { checkAndResetDailyState } from './dailyMissions';
-import { getPlantIncomeMultiplier, getLocalTodayString } from './economy';
+import { getPlantIncomeMultiplier, getLocalTodayString, MAX_ENERGY_CAP } from './economy';
 
 const SAVE_KEY = 'merge_factory_2d_save_v1';
 
@@ -178,8 +178,8 @@ export function loadGame(): { state: GameState; offlineCoins: number; offlineSec
       ...cleanSaved,
       coins: Number.isFinite(Number(savedState.coins)) ? Math.max(0, Number(savedState.coins)) : initialState.coins,
       gems: Number.isFinite(Number(savedState.gems)) ? Math.max(0, Number(savedState.gems)) : initialState.gems,
-      maxEnergy: Math.max(10, Number(savedState.maxEnergy) || initialState.maxEnergy),
-      energy: Math.max(0, Math.min(Number(savedState.maxEnergy) || initialState.maxEnergy, Number(savedState.energy ?? initialState.energy))),
+      maxEnergy: MAX_ENERGY_CAP,
+      energy: Math.max(0, Math.min(MAX_ENERGY_CAP, Number(savedState.energy ?? initialState.energy))),
       level: Math.max(1, Number(savedState.level) || initialState.level),
       xp: Math.max(0, Number(savedState.xp) || 0),
       xpToNextLevel: Math.max(50, Number(savedState.xpToNextLevel) || initialState.xpToNextLevel),

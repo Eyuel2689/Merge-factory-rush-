@@ -2,6 +2,7 @@ import { GameState } from '../types';
 
 export const IAP_SKU_GOLDEN_TURBINE = 'com.mergefactory.game.vip_golden_turbine';
 export const IAP_SKU_CONTRACT_SEAL = 'com.mergefactory.game.vip_contract_seal';
+export const MAX_ENERGY_CAP = 25;
 
 /**
  * Shared multiplier for automated machines & offline earnings.

@@ -82,15 +82,15 @@ export const IAP_CATALOG: IapProductCatalogItem[] = [
   {
     productId: IAP_SKU_GOLDEN_TURBINE,
     title: 'Golden Turbine Charter',
-    subtitle: 'Permanent +100% Plant Output · +10 Max Energy',
-    description: 'One-time permanent license doubling all automated machine & offline Coin generation plus +10 Max Energy.',
+    subtitle: 'Permanent +100% Plant Output · Full 25⚡ Refill',
+    description: 'One-time permanent license doubling all automated machine & offline Coin generation plus an instant refill to 25⚡.',
     fallbackPrice: '$4.99',
     kind: 'non_consumable',
     badge: 'Permanent Charter',
     icon: '⚡',
     gradient: 'from-amber-500 to-yellow-500',
     reward: {
-      perkDescription: 'Permanent 2x Plant Income & +10 Max Energy'
+      perkDescription: 'Permanent 2x Plant Income & Instant 25⚡ Refill'
     }
   },
   {

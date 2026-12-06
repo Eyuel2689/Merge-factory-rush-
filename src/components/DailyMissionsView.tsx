@@ -4,6 +4,7 @@ import { getTimeUntilNextDailyReset, checkAndResetDailyState } from '../utils/da
 import { Flame, Clock, CheckCircle2, Gift, RefreshCw, Target } from 'lucide-react';
 import { soundManager } from '../utils/audio';
 import { triggerConfetti } from '../utils/confettiSafe';
+import { MAX_ENERGY_CAP } from '../utils/economy';
 
 interface DailyMissionsViewProps {
   state: GameState;
@@ -56,7 +57,7 @@ export const DailyMissionsView: React.FC<DailyMissionsViewProps> = ({
         ...prev,
         coins: prev.coins + addedCoins,
         gems: prev.gems + addedGems,
-        energy: Math.min(prev.maxEnergy, prev.energy + addedEnergy),
+        energy: Math.min(MAX_ENERGY_CAP, prev.energy + addedEnergy),
         dailyState: {
           ...prev.dailyState,
           missions: nextMissions
@@ -92,7 +93,7 @@ export const DailyMissionsView: React.FC<DailyMissionsViewProps> = ({
       ...prev,
       coins: prev.coins + grandCoins,
       gems: prev.gems + grandGems,
-      energy: Math.min(prev.maxEnergy, prev.energy + grandEnergy),
+      energy: Math.min(MAX_ENERGY_CAP, prev.energy + grandEnergy),
       dailyState: {
         ...prev.dailyState,
         grandRewardClaimed: true

@@ -5,6 +5,7 @@ import { soundManager } from '../utils/audio';
 import { recordDailyMissionProgress } from '../utils/dailyMissions';
 import { triggerConfetti } from '../utils/confettiSafe';
 import { getPlantIncomeMultiplier, IAP_SKU_GOLDEN_TURBINE } from '../utils/economy';
+import { triggerFrequentInterstitial } from '../services/admob';
 
 interface MachinesViewProps {
   state: GameState;
@@ -119,6 +120,7 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
         dailyState: nextDaily
       };
     });
+    setTimeout(() => void triggerFrequentInterstitial(), 250);
   };
 
   const handleUpgradeWorker = (workerId: string) => {
@@ -154,6 +156,7 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
         dailyState: nextDaily
       };
     });
+    setTimeout(() => void triggerFrequentInterstitial(), 250);
   };
 
   const factoryUpgradeCost = state.factoryLevel * 450;
@@ -175,6 +178,7 @@ export const MachinesView: React.FC<MachinesViewProps> = ({
         dailyState: nextDaily
       };
     });
+    setTimeout(() => void triggerFrequentInterstitial(), 250);
   };
 
   return (
