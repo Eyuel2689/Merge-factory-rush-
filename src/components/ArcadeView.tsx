@@ -9,7 +9,12 @@ import {
   RotateCw,
   LockOpen,
   ShieldCheck,
-  Ticket
+  Ticket,
+  Gamepad2,
+  Zap,
+  Brain,
+  Timer,
+  Radio
 } from 'lucide-react';
 import { soundManager } from '../utils/audio';
 import { triggerConfetti } from '../utils/confettiSafe';
@@ -26,7 +31,7 @@ interface ArcadeViewProps {
   onAddFloatingText?: (text: string, x: number, y: number, color?: string) => void;
 }
 
-type ArcadeGameTab = 'wheel' | 'slots' | 'scratch' | 'dice' | 'safes';
+type ArcadeGameTab = 'wheel' | 'slots' | 'scratch' | 'dice' | 'safes' | 'memory' | 'reflex' | 'simon';
 
 interface WheelSlice {
   id: string;
@@ -146,6 +151,30 @@ const SAFE_POOLS: SafePrize[] = [
   { label: '+120 Coins & +1 Promoter', tier: 'starter', coins: 120, gems: 0, energy: 0, consumable: true }
 ];
 
+const MEMORY_ICONS = ['⚙️', '🪵', '⚡', '💎', '👑', '🔧'];
+
+interface MemoryCard {
+  id: number;
+  icon: string;
+  matched: boolean;
+}
+
+function createMemoryDeck(): MemoryCard[] {
+  const doubled = [...MEMORY_ICONS, ...MEMORY_ICONS];
+  for (let i = doubled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [doubled[i], doubled[j]] = [doubled[j], doubled[i]];
+  }
+  return doubled.map((icon, idx) => ({ id: idx, icon, matched: false }));
+}
+
+const SIMON_PADS = [
+  { id: 0, label: 'Gear', icon: '⚙️', freq: 329.63, idle: 'bg-amber-100 border-amber-300 text-amber-900', lit: 'bg-amber-400 border-amber-600 text-slate-950 scale-95 ring-4 ring-amber-300' },
+  { id: 1, label: 'Surge', icon: '⚡', freq: 440.0, idle: 'bg-emerald-100 border-emerald-300 text-emerald-900', lit: 'bg-emerald-400 border-emerald-600 text-slate-950 scale-95 ring-4 ring-emerald-300' },
+  { id: 2, label: 'Crystal', icon: '💎', freq: 554.37, idle: 'bg-sky-100 border-sky-300 text-sky-900', lit: 'bg-sky-400 border-sky-600 text-slate-950 scale-95 ring-4 ring-sky-300' },
+  { id: 3, label: 'Core', icon: '🔥', freq: 659.25, idle: 'bg-rose-100 border-rose-300 text-rose-900', lit: 'bg-rose-400 border-rose-600 text-white scale-95 ring-4 ring-rose-300' }
+];
+
 const DieFace: React.FC<{ value: number; rolling?: boolean }> = ({ value, rolling }) => {
   const pipsMap: Record<number, number[]> = {
     1: [4],
@@ -214,11 +243,42 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
   );
   const [openedSafeIdx, setOpenedSafeIdx] = useState<number | null>(null);
 
+  // 6. Memory Pairs state
+  const [memoryCards, setMemoryCards] = useState<MemoryCard[]>(() => createMemoryDeck());
+  const [flippedIndices, setFlippedIndices] = useState<number[]>([]);
+  const [memoryMoves, setMemoryMoves] = useState<number>(0);
+  const [memoryBestMoves, setMemoryBestMoves] = useState<number | null>(null);
+  const [memoryLocked, setMemoryLocked] = useState<boolean>(false);
+  const [memoryCompleted, setMemoryCompleted] = useState<boolean>(false);
+
+  // 7. Reactor Reflex state
+  const [reflexActive, setReflexActive] = useState<boolean>(false);
+  const [reflexTimeLeft, setReflexTimeLeft] = useState<number>(15);
+  const [reflexScore, setReflexScore] = useState<number>(0);
+  const [reflexBestScore, setReflexBestScore] = useState<number>(0);
+  const [reflexCell, setReflexCell] = useState<{ idx: number; kind: 'spark' | 'gem' | 'fault' } | null>(null);
+  const reflexIntervalRef = useRef<number | null>(null);
+  const reflexSpawnRef = useRef<number | null>(null);
+  const reflexScoreRef = useRef<number>(0);
+
+  // 8. Signal Sequence (Pattern Repeat) state
+  const [simonSequence, setSimonSequence] = useState<number[]>([]);
+  const [simonPlayerIdx, setSimonPlayerIdx] = useState<number>(0);
+  const [simonPhase, setSimonPhase] = useState<'idle' | 'showing' | 'input' | 'failed'>('idle');
+  const [simonActivePad, setSimonActivePad] = useState<number | null>(null);
+  const [simonBestRound, setSimonBestRound] = useState<number>(0);
+
+  // Daily recreation bonus tracking (resets cleanly by calendar day in local state)
+  const [recRewardsToday, setRecRewardsToday] = useState<number>(0);
+  const MAX_PAID_REC_ROUNDS = 6;
+
   const timersRef = useRef<number[]>([]);
   useEffect(() => {
     return () => {
       timersRef.current.forEach(t => window.clearTimeout(t));
       timersRef.current = [];
+      if (reflexIntervalRef.current !== null) window.clearInterval(reflexIntervalRef.current);
+      if (reflexSpawnRef.current !== null) window.clearInterval(reflexSpawnRef.current);
     };
   }, []);
 
@@ -266,10 +326,10 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
         });
         soundManager.playSound('upgrade', state.settings.soundFx);
         triggerConfetti({ particleCount: 40, spread: 55, origin: { y: 0.45 } });
-        notify('+1 Casino Spin unlocked!', 'win');
-        onAddFloatingText?.('+1 Casino Spin', window.innerWidth / 2, window.innerHeight * 0.36, '#7C3AED');
+        notify('+1 Entertainment Spin unlocked!', 'win');
+        onAddFloatingText?.('+1 Entertainment Spin', window.innerWidth / 2, window.innerHeight * 0.36, '#7C3AED');
       },
-      'Unlock +1 Casino Spin'
+      'Unlock +1 Entertainment Spin'
     );
   };
 
@@ -320,7 +380,7 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
 
     if (mode !== 'ad' && nonAdSpinsLeft <= 0) {
       soundManager.playSound('error', state.settings.soundFx);
-      notify('0 Casino spins left without ads! Watch an ad to unlock +1 Spin.', 'error');
+      notify('0 Entertainment spins left without ads! Watch an ad to unlock +1 Spin.', 'error');
       handleWatchAdForSpins();
       return;
     }
@@ -492,7 +552,7 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
 
     if (nonAdSpinsLeft <= 0) {
       soundManager.playSound('error', state.settings.soundFx);
-      notify('0 Casino spins left without ads! Watch an ad to unlock +1 Spin.', 'error');
+      notify('0 Entertainment spins left without ads! Watch an ad to unlock +1 Spin.', 'error');
       handleWatchAdForSpins();
       return;
     }
@@ -753,18 +813,263 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
     setSafeRoundId(r => r + 1);
   };
 
+  // 6. MEMORY PAIRS MINI-GAME
+  const handleResetMemory = () => {
+    soundManager.playSound('click', state.settings.soundFx);
+    setMemoryCards(createMemoryDeck());
+    setFlippedIndices([]);
+    setMemoryMoves(0);
+    setMemoryLocked(false);
+    setMemoryCompleted(false);
+  };
+
+  const handleFlipMemoryCard = (idx: number) => {
+    if (memoryLocked || memoryCompleted) return;
+    if (memoryCards[idx].matched || flippedIndices.includes(idx)) return;
+
+    soundManager.playSound('click', state.settings.soundFx);
+    const nextFlipped = [...flippedIndices, idx];
+    setFlippedIndices(nextFlipped);
+
+    if (nextFlipped.length === 2) {
+      const [firstIdx, secondIdx] = nextFlipped;
+      const nextMoves = memoryMoves + 1;
+      setMemoryMoves(nextMoves);
+
+      if (memoryCards[firstIdx].icon === memoryCards[secondIdx].icon) {
+        const updated = memoryCards.map((c, i) =>
+          i === firstIdx || i === secondIdx ? { ...c, matched: true } : c
+        );
+        setMemoryCards(updated);
+        setFlippedIndices([]);
+        soundManager.playSound('merge', state.settings.soundFx);
+
+        if (updated.every(c => c.matched)) {
+          setMemoryCompleted(true);
+          setMemoryBestMoves(prev => (prev === null ? nextMoves : Math.min(prev, nextMoves)));
+
+          if (recRewardsToday < MAX_PAID_REC_ROUNDS) {
+            const isFast = nextMoves <= 10;
+            const coinBonus = isFast ? 180 : 110;
+            const energyBonus = isFast ? 2 : 1;
+            setRecRewardsToday(r => r + 1);
+            recordArcadeWin(coinBonus);
+            onUpdateState(prev => ({
+              ...prev,
+              energy: Math.min(MAX_ENERGY_CAP, prev.energy + energyBonus)
+            }));
+            soundManager.playSound('upgrade', state.settings.soundFx);
+            triggerConfetti({ particleCount: isFast ? 55 : 30, spread: 60, origin: { y: 0.5 } });
+            notify(`Pairs Cleared in ${nextMoves} moves! +${coinBonus} Coins & +${energyBonus}⚡`, 'win');
+            onAddFloatingText?.(`+${coinBonus} Coins`, window.innerWidth / 2, window.innerHeight * 0.45, '#059669');
+          } else {
+            soundManager.playSound('coin', state.settings.soundFx);
+            notify(`Pairs Cleared in ${nextMoves} moves! (Free Practice Mode)`, 'info');
+          }
+          scheduleTimer(() => void triggerFrequentInterstitial(), 500);
+        }
+      } else {
+        setMemoryLocked(true);
+        scheduleTimer(() => {
+          setFlippedIndices([]);
+          setMemoryLocked(false);
+        }, 620);
+      }
+    }
+  };
+
+  // 7. REACTOR REFLEX MINI-GAME
+  const stopReflexTimers = () => {
+    if (reflexIntervalRef.current !== null) {
+      window.clearInterval(reflexIntervalRef.current);
+      reflexIntervalRef.current = null;
+    }
+    if (reflexSpawnRef.current !== null) {
+      window.clearInterval(reflexSpawnRef.current);
+      reflexSpawnRef.current = null;
+    }
+  };
+
+  const spawnReflexTarget = () => {
+    const idx = Math.floor(Math.random() * 9);
+    const r = Math.random();
+    const kind: 'spark' | 'gem' | 'fault' = r < 0.18 ? 'gem' : r < 0.36 ? 'fault' : 'spark';
+    setReflexCell({ idx, kind });
+  };
+
+  const finishReflexRound = (finalScore: number) => {
+    stopReflexTimers();
+    setReflexActive(false);
+    setReflexCell(null);
+    setReflexBestScore(prev => Math.max(prev, finalScore));
+
+    if (recRewardsToday < MAX_PAID_REC_ROUNDS) {
+      const coinBonus = finalScore >= 180 ? 220 : finalScore >= 100 ? 140 : 60;
+      const energyBonus = finalScore >= 180 ? 3 : finalScore >= 100 ? 1 : 0;
+      setRecRewardsToday(r => r + 1);
+      recordArcadeWin(coinBonus);
+      if (energyBonus > 0) {
+        onUpdateState(prev => ({
+          ...prev,
+          energy: Math.min(MAX_ENERGY_CAP, prev.energy + energyBonus)
+        }));
+      }
+      soundManager.playSound(finalScore >= 140 ? 'upgrade' : 'coin', state.settings.soundFx);
+      if (finalScore >= 100) {
+        triggerConfetti({ particleCount: 45, spread: 60, origin: { y: 0.5 } });
+      }
+      notify(
+        `Reflex Complete (${finalScore} pts)! +${coinBonus} Coins${energyBonus > 0 ? ` & +${energyBonus}⚡` : ''}`,
+        'win'
+      );
+      onAddFloatingText?.(`+${coinBonus} Coins`, window.innerWidth / 2, window.innerHeight * 0.45, '#0284C7');
+    } else {
+      soundManager.playSound('coin', state.settings.soundFx);
+      notify(`Reflex Round Finished: ${finalScore} pts!`, 'info');
+    }
+    scheduleTimer(() => void triggerFrequentInterstitial(), 500);
+  };
+
+  const handleStartReflex = () => {
+    stopReflexTimers();
+    soundManager.playSound('click', state.settings.soundFx);
+    reflexScoreRef.current = 0;
+    setReflexScore(0);
+    setReflexTimeLeft(15);
+    setReflexActive(true);
+    spawnReflexTarget();
+
+    reflexSpawnRef.current = window.setInterval(() => {
+      spawnReflexTarget();
+    }, 680);
+
+    let remaining = 15;
+    reflexIntervalRef.current = window.setInterval(() => {
+      remaining -= 1;
+      setReflexTimeLeft(remaining);
+      if (remaining <= 0) {
+        finishReflexRound(reflexScoreRef.current);
+      }
+    }, 1000);
+  };
+
+  const handleTapReflexCell = (idx: number) => {
+    if (!reflexActive || !reflexCell || reflexCell.idx !== idx) return;
+
+    if (reflexCell.kind === 'fault') {
+      soundManager.playSound('error', state.settings.soundFx);
+      reflexScoreRef.current = Math.max(0, reflexScoreRef.current - 15);
+    } else {
+      const delta = reflexCell.kind === 'gem' ? 25 : 10;
+      soundManager.playSound(reflexCell.kind === 'gem' ? 'coin' : 'click', state.settings.soundFx);
+      reflexScoreRef.current += delta;
+    }
+    setReflexScore(reflexScoreRef.current);
+    spawnReflexTarget();
+  };
+
+  // 8. SIGNAL SEQUENCE (SIMON) MINI-GAME
+  const playSimonSequence = (seq: number[]) => {
+    setSimonPhase('showing');
+    setSimonActivePad(null);
+
+    seq.forEach((padId, stepIdx) => {
+      scheduleTimer(() => {
+        setSimonActivePad(padId);
+        soundManager.playTone(SIMON_PADS[padId].freq, 210, state.settings.soundFx);
+        scheduleTimer(() => {
+          setSimonActivePad(null);
+        }, 280);
+      }, stepIdx * 480 + 250);
+    });
+
+    scheduleTimer(() => {
+      setSimonActivePad(null);
+      setSimonPlayerIdx(0);
+      setSimonPhase('input');
+    }, seq.length * 480 + 320);
+  };
+
+  const handleStartSimon = () => {
+    const firstPad = Math.floor(Math.random() * 4);
+    const initial = [firstPad];
+    setSimonSequence(initial);
+    setSimonPlayerIdx(0);
+    playSimonSequence(initial);
+  };
+
+  const claimSimonReward = (roundsCleared: number) => {
+    if (roundsCleared <= 0) return;
+    if (recRewardsToday < MAX_PAID_REC_ROUNDS) {
+      const coinBonus = roundsCleared >= 7 ? 420 : roundsCleared >= 5 ? 240 : roundsCleared >= 3 ? 120 : 50;
+      const gemBonus = roundsCleared >= 7 ? 1 : 0;
+      setRecRewardsToday(r => r + 1);
+      recordArcadeWin(coinBonus);
+      if (gemBonus > 0) {
+        onUpdateState(prev => ({ ...prev, gems: prev.gems + gemBonus }));
+      }
+      soundManager.playSound(roundsCleared >= 5 ? 'upgrade' : 'coin', state.settings.soundFx);
+      if (roundsCleared >= 3) {
+        triggerConfetti({ particleCount: 45, spread: 60, origin: { y: 0.5 } });
+      }
+      notify(
+        `Signal Streak ${roundsCleared}! +${coinBonus} Coins${gemBonus > 0 ? ` & +${gemBonus}💎` : ''}`,
+        'win'
+      );
+      onAddFloatingText?.(`+${coinBonus} Coins`, window.innerWidth / 2, window.innerHeight * 0.45, '#7C3AED');
+    } else {
+      notify(`Signal Streak ${roundsCleared} completed!`, 'info');
+    }
+    scheduleTimer(() => void triggerFrequentInterstitial(), 500);
+  };
+
+  const handlePressSimonPad = (padId: number) => {
+    if (simonPhase !== 'input') return;
+
+    setSimonActivePad(padId);
+    soundManager.playTone(SIMON_PADS[padId].freq, 170, state.settings.soundFx);
+    scheduleTimer(() => setSimonActivePad(null), 180);
+
+    const expected = simonSequence[simonPlayerIdx];
+    if (padId !== expected) {
+      soundManager.playSound('error', state.settings.soundFx);
+      const cleared = Math.max(0, simonSequence.length - 1);
+      setSimonBestRound(prev => Math.max(prev, cleared));
+      setSimonPhase('failed');
+      if (cleared > 0) {
+        claimSimonReward(cleared);
+      } else {
+        notify('Signal mismatch! Watch the pattern and try again.', 'error');
+      }
+      return;
+    }
+
+    const nextIdx = simonPlayerIdx + 1;
+    if (nextIdx >= simonSequence.length) {
+      const cleared = simonSequence.length;
+      setSimonBestRound(prev => Math.max(prev, cleared));
+      const nextSeq = [...simonSequence, Math.floor(Math.random() * 4)];
+      setSimonSequence(nextSeq);
+      scheduleTimer(() => {
+        playSimonSequence(nextSeq);
+      }, 420);
+    } else {
+      setSimonPlayerIdx(nextIdx);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-3.5 max-w-md mx-auto p-3 select-none text-slate-900 pb-14">
-      {/* Arcade Header & Bankroll */}
+      {/* Entertainment Header & Bankroll */}
       <div className="bg-gradient-to-r from-amber-50 via-white to-rose-50 border border-amber-300 rounded-2xl p-4 shadow-sm flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-              <Dices className="w-4 h-4 text-rose-600" />
-              <span>Factory Arcade & Casino</span>
+              <Gamepad2 className="w-4 h-4 text-rose-600" />
+              <span>Entertainment & Recreation</span>
             </h2>
             <p className="text-xs text-slate-600 mt-0.5">
-              Spend earned Coins on Wheel, Slots, Scratch Cards, Dice & Safes!
+              Play Prize Wheel, Slots, Scratch Cards, Dice, Safes & free recreation mini-games!
             </p>
           </div>
         </div>
@@ -804,7 +1109,7 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
         >
           <div className="flex flex-col gap-1">
             <div className="text-[11px] font-extrabold text-slate-900 flex items-center gap-1.5 tabular-nums">
-              <span>Casino Spins Left:</span>
+              <span>Wheel & Slot Spins:</span>
               <span className={nonAdSpinsLeft > 0 ? 'text-emerald-700' : 'text-rose-700'}>
                 {nonAdSpinsLeft} / 3
               </span>
@@ -851,23 +1156,31 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
         </div>
       )}
 
-      {/* 5-Game Switcher */}
-      <div className="grid grid-cols-5 gap-1 bg-white p-1 rounded-xl border border-slate-200 shadow-sm">
+      {/* 8-Game Entertainment & Recreation Switcher */}
+      <div className="grid grid-cols-4 gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm">
         {([
           { id: 'wheel', label: hasFreeDailySpin && nonAdSpinsLeft > 0 ? 'Wheel!' : 'Wheel' },
           { id: 'slots', label: 'Slots' },
           { id: 'scratch', label: 'Scratch' },
           { id: 'dice', label: 'Dice' },
-          { id: 'safes', label: 'Safes' }
+          { id: 'safes', label: 'Safes' },
+          { id: 'memory', label: 'Memory' },
+          { id: 'reflex', label: 'Reflex' },
+          { id: 'simon', label: 'Pattern' }
         ] as const).map(tab => (
           <button
             key={tab.id}
             onClick={() => {
               soundManager.playSound('click', state.settings.soundFx);
+              if (tab.id !== 'reflex' && reflexActive) {
+                stopReflexTimers();
+                setReflexActive(false);
+                setReflexCell(null);
+              }
               setGameTab(tab.id);
               void triggerFrequentInterstitial();
             }}
-            className={`py-2 px-1 rounded-lg text-[11px] font-bold transition cursor-pointer whitespace-nowrap truncate ${
+            className={`py-2 px-1 rounded-xl text-[11px] font-bold transition cursor-pointer whitespace-nowrap truncate ${
               gameTab === tab.id
                 ? 'bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow-sm'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
@@ -884,7 +1197,7 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
           <div className="text-center">
             <h3 className="text-sm font-extrabold text-slate-900">Lucky Draw Prize Wheel</h3>
             <p className="text-[11px] text-slate-500">
-              Uses 1 Casino Spin (limit 3 without ads) · Watch Ad anytime for +1 Spin
+              Uses 1 Spin (limit 3 without ads) · Watch Ad anytime for +1 Spin
             </p>
           </div>
 
@@ -1002,7 +1315,7 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
             <div>
               <h3 className="text-sm font-extrabold text-slate-900">Factory Jackpot Slots</h3>
               <p className="text-[11px] text-slate-500">
-                Uses 1 Casino Spin · Triple 7️⃣ pays 24x + 2 Scarce Gems
+                Uses 1 Spin · Triple 7️⃣ pays 24x + 2 Scarce Gems
               </p>
             </div>
           </div>
@@ -1324,6 +1637,249 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
               <span>Play Next Round</span>
             </button>
           )}
+        </div>
+      )}
+
+      {/* 6. MEMORY PAIRS RECREATION */}
+      {gameTab === 'memory' && (
+        <div className="bg-white border border-emerald-200 rounded-3xl p-4 shadow-sm flex flex-col gap-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                <Brain className="w-4 h-4 text-emerald-600" />
+                <span>Factory Pairs Memory</span>
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                Free to play! Match all 6 pairs — solve in ≤10 moves for +180 Coins & +2⚡
+              </p>
+            </div>
+            <button
+              onClick={handleResetMemory}
+              className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1 cursor-pointer shrink-0"
+            >
+              <RotateCw className="w-3.5 h-3.5" />
+              <span>Reset</span>
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums">
+            <span className="text-slate-700">Moves: <strong className="text-slate-900">{memoryMoves}</strong></span>
+            <span className="text-emerald-700">
+              Best: <strong>{memoryBestMoves !== null ? `${memoryBestMoves} moves` : '—'}</strong>
+            </span>
+            <span className="text-indigo-700">
+              Rewards: <strong>{Math.max(0, MAX_PAID_REC_ROUNDS - recRewardsToday)} left</strong>
+            </span>
+          </div>
+
+          <div className="grid grid-cols-4 gap-2">
+            {memoryCards.map((card, idx) => {
+              const isFaceUp = card.matched || flippedIndices.includes(idx);
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  onClick={() => handleFlipMemoryCard(idx)}
+                  disabled={isFaceUp || memoryLocked}
+                  className={`h-16 rounded-2xl border-2 flex items-center justify-center text-2xl transition active:scale-95 ${
+                    card.matched
+                      ? 'bg-emerald-50 border-emerald-400 shadow-xs'
+                      : isFaceUp
+                      ? 'bg-white border-sky-400 shadow-sm'
+                      : 'bg-gradient-to-br from-indigo-500 to-sky-600 border-indigo-400 text-white cursor-pointer hover:brightness-105 shadow-sm'
+                  }`}
+                >
+                  {isFaceUp ? (
+                    <span>{card.icon}</span>
+                  ) : (
+                    <span className="text-sm font-black opacity-85">?</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {memoryCompleted && (
+            <button
+              onClick={handleResetMemory}
+              className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm cursor-pointer active:scale-95 transition"
+            >
+              <RotateCw className="w-4 h-4" />
+              <span>Play Another Round</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* 7. REACTOR REFLEX TAP CHALLENGE */}
+      {gameTab === 'reflex' && (
+        <div className="bg-white border border-sky-200 rounded-3xl p-4 shadow-sm flex flex-col gap-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                <Timer className="w-4 h-4 text-sky-600" />
+                <span>Reactor Reflex Challenge</span>
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                Free 15s speed game! Tap ⚡ (+10) & 💎 (+25), avoid 💣 (-15).
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 text-center text-xs font-extrabold tabular-nums">
+            <div className="bg-sky-50 border border-sky-200 rounded-xl py-2">
+              <div className="text-sky-700">{reflexScore} pts</div>
+              <div className="text-[10px] text-slate-500 font-semibold">Score</div>
+            </div>
+            <div className="bg-amber-50 border border-amber-200 rounded-xl py-2">
+              <div className="text-amber-700">{reflexTimeLeft}s</div>
+              <div className="text-[10px] text-slate-500 font-semibold">Time Left</div>
+            </div>
+            <div className="bg-emerald-50 border border-emerald-200 rounded-xl py-2">
+              <div className="text-emerald-700">{reflexBestScore} pts</div>
+              <div className="text-[10px] text-slate-500 font-semibold">Best</div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 bg-slate-100 p-2.5 rounded-2xl border border-slate-200">
+            {Array.from({ length: 9 }).map((_, idx) => {
+              const target = reflexCell && reflexCell.idx === idx ? reflexCell : null;
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => handleTapReflexCell(idx)}
+                  disabled={!reflexActive}
+                  className={`h-20 rounded-2xl border-2 flex flex-col items-center justify-center transition active:scale-95 ${
+                    target?.kind === 'gem'
+                      ? 'bg-cyan-100 border-cyan-400 shadow-md cursor-pointer'
+                      : target?.kind === 'fault'
+                      ? 'bg-rose-100 border-rose-400 shadow-md cursor-pointer'
+                      : target?.kind === 'spark'
+                      ? 'bg-amber-100 border-amber-400 shadow-md cursor-pointer'
+                      : 'bg-white border-slate-200'
+                  }`}
+                >
+                  {target ? (
+                    <>
+                      <span className="text-2xl leading-none">
+                        {target.kind === 'gem' ? '💎' : target.kind === 'fault' ? '💣' : '⚡'}
+                      </span>
+                      <span className="text-[10px] font-black mt-1 text-slate-800">
+                        {target.kind === 'gem' ? '+25' : target.kind === 'fault' ? '-15' : '+10'}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="w-3 h-3 rounded-full bg-slate-200" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleStartReflex}
+            disabled={reflexActive}
+            className="w-full py-3 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm cursor-pointer active:scale-95 transition disabled:opacity-60"
+          >
+            <Zap className="w-4 h-4" />
+            <span>{reflexActive ? `Active Shift (${reflexTimeLeft}s)...` : 'Start 15s Reflex Shift (Free)'}</span>
+          </button>
+        </div>
+      )}
+
+      {/* 8. SIGNAL SEQUENCE PATTERN GAME */}
+      {gameTab === 'simon' && (
+        <div className="bg-white border border-violet-200 rounded-3xl p-4 shadow-sm flex flex-col gap-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                <Radio className="w-4 h-4 text-violet-600" />
+                <span>Signal Sequence Pattern</span>
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                Free memory sequence! Repeat the glowing chime pattern — Round 7+ pays 420 Coins & +1💎
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 text-center text-xs font-extrabold tabular-nums">
+            <div className="bg-violet-50 border border-violet-200 rounded-xl py-2">
+              <div className="text-violet-700">
+                {simonSequence.length > 0 ? simonSequence.length : 0}
+              </div>
+              <div className="text-[10px] text-slate-500 font-semibold">Round</div>
+            </div>
+            <div className="bg-slate-50 border border-slate-200 rounded-xl py-2">
+              <div className="text-slate-800">
+                {simonPhase === 'showing'
+                  ? 'Watch!'
+                  : simonPhase === 'input'
+                  ? `Tap (${simonPlayerIdx}/${simonSequence.length})`
+                  : simonPhase === 'failed'
+                  ? 'Ended'
+                  : 'Ready'}
+              </div>
+              <div className="text-[10px] text-slate-500 font-semibold">Status</div>
+            </div>
+            <div className="bg-emerald-50 border border-emerald-200 rounded-xl py-2">
+              <div className="text-emerald-700">{simonBestRound}</div>
+              <div className="text-[10px] text-slate-500 font-semibold">Best Round</div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 bg-slate-900/5 p-3 rounded-2xl border border-slate-200">
+            {SIMON_PADS.map(pad => {
+              const isLit = simonActivePad === pad.id;
+              return (
+                <button
+                  key={pad.id}
+                  type="button"
+                  onClick={() => handlePressSimonPad(pad.id)}
+                  disabled={simonPhase !== 'input'}
+                  className={`h-24 rounded-2xl border-2 flex flex-col items-center justify-center gap-1 transition-all duration-150 ${
+                    isLit ? pad.lit : pad.idle
+                  } ${simonPhase === 'input' ? 'cursor-pointer active:scale-95' : 'opacity-90'}`}
+                >
+                  <span className="text-3xl leading-none">{pad.icon}</span>
+                  <span className="text-xs font-extrabold">{pad.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={handleStartSimon}
+              disabled={simonPhase === 'showing'}
+              className="flex-1 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm cursor-pointer active:scale-95 transition disabled:opacity-60"
+            >
+              <RotateCw className="w-4 h-4" />
+              <span>
+                {simonPhase === 'showing'
+                  ? 'Memorize Pattern...'
+                  : simonPhase === 'input'
+                  ? 'Restart Sequence'
+                  : 'Start Signal Sequence (Free)'}
+              </span>
+            </button>
+
+            {simonPhase === 'input' && simonSequence.length > 1 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const cleared = simonSequence.length - 1;
+                  setSimonPhase('idle');
+                  claimSimonReward(cleared);
+                }}
+                className="px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-xs cursor-pointer active:scale-95 transition shrink-0"
+              >
+                Cash Out
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>

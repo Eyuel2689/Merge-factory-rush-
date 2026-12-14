@@ -19,7 +19,7 @@ import { AdModal, AdRewardType } from './components/AdModal';
 import { FloatingText } from './components/FloatingText';
 import { OnlineRequiredOverlay } from './components/PWAInstallButton';
 import { useOnlineStatus } from './hooks/usePWAInstall';
-import { initAdMob, markAdShown, registerWebInterstitialHandler, triggerFrequentInterstitial } from './services/admob';
+import { initAdMob, isNativeAdMob, markAdShown, registerWebInterstitialHandler, triggerFrequentInterstitial } from './services/admob';
 
 export default function App() {
   const { isOnline, isChecking, recheckConnection } = useOnlineStatus();
@@ -67,7 +67,7 @@ export default function App() {
     void initAdMob();
 
     registerWebInterstitialHandler(() => {
-      if (!isOnlineRef.current || activeAdRef.current || offlineDataRef.current) return;
+      if (isNativeAdMob() || !isOnlineRef.current || activeAdRef.current || offlineDataRef.current) return;
       setActiveAd({ rewardType: 'interstitial', onComplete: () => {} });
     });
 
@@ -267,9 +267,13 @@ export default function App() {
           <OrdersView
             state={gameState}
             onUpdateState={setGameState}
-            onTriggerInterstitialAd={onComplete =>
-              setActiveAd({ rewardType: 'interstitial', onComplete })
-            }
+            onTriggerInterstitialAd={onComplete => {
+              if (isNativeAdMob()) {
+                onComplete();
+                return;
+              }
+              setActiveAd({ rewardType: 'interstitial', onComplete });
+            }}
             onTriggerRewardedAd={(rewardType, onComplete) =>
               setActiveAd({ rewardType, onComplete })
             }

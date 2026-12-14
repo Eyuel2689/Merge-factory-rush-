@@ -14611,6 +14611,25 @@ class SoundManager {
     } catch {
     }
   }
+  playTone(frequency, durationMs = 160, soundEnabled = true) {
+    if (!soundEnabled) return;
+    try {
+      this.initContext();
+      if (!this.ctx || !this.soundGainNode) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(frequency, now);
+      gain.gain.setValueAtTime(0.24, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + durationMs / 1e3);
+      osc.connect(gain);
+      gain.connect(this.soundGainNode);
+      osc.start(now);
+      osc.stop(now + durationMs / 1e3);
+    } catch {
+    }
+  }
   setMusicEnabled(enabled) {
     if (enabled && !this.isMusicPlaying) {
       this.shouldResumeMusic = false;
@@ -14775,12 +14794,58 @@ const createLucideIcon = (iconName, iconNode) => {
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$$ = [
+const __iconNode$13 = [
   ["rect", { width: "20", height: "5", x: "2", y: "3", rx: "1", key: "1wp1u1" }],
   ["path", { d: "M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8", key: "1s80jp" }],
   ["path", { d: "M10 12h4", key: "a56b0p" }]
 ];
-const Archive = createLucideIcon("archive", __iconNode$$);
+const Archive = createLucideIcon("archive", __iconNode$13);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$12 = [
+  ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
+  ["path", { d: "M19 12H5", key: "x3x0zl" }]
+];
+const ArrowLeft = createLucideIcon("arrow-left", __iconNode$12);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$11 = [
+  ["path", { d: "M5 12h14", key: "1ays0h" }],
+  ["path", { d: "m12 5 7 7-7 7", key: "xquz4c" }]
+];
+const ArrowRight = createLucideIcon("arrow-right", __iconNode$11);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$10 = [
+  ["path", { d: "m21 16-4 4-4-4", key: "f6ql7i" }],
+  ["path", { d: "M17 20V4", key: "1ejh1v" }],
+  ["path", { d: "m3 8 4-4 4 4", key: "11wl7u" }],
+  ["path", { d: "M7 4v16", key: "1glfcx" }]
+];
+const ArrowUpDown = createLucideIcon("arrow-up-down", __iconNode$10);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$$ = [
+  ["path", { d: "M7 7h10v10", key: "1tivn9" }],
+  ["path", { d: "M7 17 17 7", key: "1vkiza" }]
+];
+const ArrowUpRight = createLucideIcon("arrow-up-right", __iconNode$$);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -14788,52 +14853,6 @@ const Archive = createLucideIcon("archive", __iconNode$$);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$_ = [
-  ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
-  ["path", { d: "M19 12H5", key: "x3x0zl" }]
-];
-const ArrowLeft = createLucideIcon("arrow-left", __iconNode$_);
-/**
- * @license lucide-react v0.546.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$Z = [
-  ["path", { d: "M5 12h14", key: "1ays0h" }],
-  ["path", { d: "m12 5 7 7-7 7", key: "xquz4c" }]
-];
-const ArrowRight = createLucideIcon("arrow-right", __iconNode$Z);
-/**
- * @license lucide-react v0.546.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$Y = [
-  ["path", { d: "m21 16-4 4-4-4", key: "f6ql7i" }],
-  ["path", { d: "M17 20V4", key: "1ejh1v" }],
-  ["path", { d: "m3 8 4-4 4 4", key: "11wl7u" }],
-  ["path", { d: "M7 4v16", key: "1glfcx" }]
-];
-const ArrowUpDown = createLucideIcon("arrow-up-down", __iconNode$Y);
-/**
- * @license lucide-react v0.546.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$X = [
-  ["path", { d: "M7 7h10v10", key: "1tivn9" }],
-  ["path", { d: "M7 17 17 7", key: "1vkiza" }]
-];
-const ArrowUpRight = createLucideIcon("arrow-up-right", __iconNode$X);
-/**
- * @license lucide-react v0.546.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$W = [
   ["path", { d: "M12 7v14", key: "1akyts" }],
   [
     "path",
@@ -14843,44 +14862,96 @@ const __iconNode$W = [
     }
   ]
 ];
-const BookOpen = createLucideIcon("book-open", __iconNode$W);
+const BookOpen = createLucideIcon("book-open", __iconNode$_);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$V = [
+const __iconNode$Z = [
+  ["path", { d: "M12 18V5", key: "adv99a" }],
+  ["path", { d: "M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4", key: "1e3is1" }],
+  ["path", { d: "M17.598 6.5A3 3 0 1 0 12 5a3 3 0 1 0-5.598 1.5", key: "1gqd8o" }],
+  ["path", { d: "M17.997 5.125a4 4 0 0 1 2.526 5.77", key: "iwvgf7" }],
+  ["path", { d: "M18 18a4 4 0 0 0 2-7.464", key: "efp6ie" }],
+  ["path", { d: "M19.967 17.483A4 4 0 1 1 12 18a4 4 0 1 1-7.967-.517", key: "1gq6am" }],
+  ["path", { d: "M6 18a4 4 0 0 1-2-7.464", key: "k1g0md" }],
+  ["path", { d: "M6.003 5.125a4 4 0 0 0-2.526 5.77", key: "q97ue3" }]
+];
+const Brain = createLucideIcon("brain", __iconNode$Z);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$Y = [
   ["path", { d: "M3 3v16a2 2 0 0 0 2 2h16", key: "c24i48" }],
   ["path", { d: "M18 17V9", key: "2bz60n" }],
   ["path", { d: "M13 17V5", key: "1frdt8" }],
   ["path", { d: "M8 17v-3", key: "17ska0" }]
 ];
-const ChartColumn = createLucideIcon("chart-column", __iconNode$V);
+const ChartColumn = createLucideIcon("chart-column", __iconNode$Y);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$U = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
-const Check = createLucideIcon("check", __iconNode$U);
+const __iconNode$X = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
+const Check = createLucideIcon("check", __iconNode$X);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$T = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]];
-const ChevronDown = createLucideIcon("chevron-down", __iconNode$T);
+const __iconNode$W = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]];
+const ChevronDown = createLucideIcon("chevron-down", __iconNode$W);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$S = [["path", { d: "m18 15-6-6-6 6", key: "153udz" }]];
-const ChevronUp = createLucideIcon("chevron-up", __iconNode$S);
+const __iconNode$V = [["path", { d: "m18 15-6-6-6 6", key: "153udz" }]];
+const ChevronUp = createLucideIcon("chevron-up", __iconNode$V);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$U = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["line", { x1: "12", x2: "12", y1: "8", y2: "12", key: "1pkeuh" }],
+  ["line", { x1: "12", x2: "12.01", y1: "16", y2: "16", key: "4dfq90" }]
+];
+const CircleAlert = createLucideIcon("circle-alert", __iconNode$U);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$T = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["path", { d: "m16 12-4-4-4 4", key: "177agl" }],
+  ["path", { d: "M12 16V8", key: "1sbj14" }]
+];
+const CircleArrowUp = createLucideIcon("circle-arrow-up", __iconNode$T);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$S = [
+  ["path", { d: "M21.801 10A10 10 0 1 1 17 3.335", key: "yps3ct" }],
+  ["path", { d: "m9 11 3 3L22 4", key: "1pflzl" }]
+];
+const CircleCheckBig = createLucideIcon("circle-check-big", __iconNode$S);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -14889,10 +14960,9 @@ const ChevronUp = createLucideIcon("chevron-up", __iconNode$S);
  */
 const __iconNode$R = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["line", { x1: "12", x2: "12", y1: "8", y2: "12", key: "1pkeuh" }],
-  ["line", { x1: "12", x2: "12.01", y1: "16", y2: "16", key: "4dfq90" }]
+  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
 ];
-const CircleAlert = createLucideIcon("circle-alert", __iconNode$R);
+const CircleCheck = createLucideIcon("circle-check", __iconNode$R);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -14900,40 +14970,6 @@ const CircleAlert = createLucideIcon("circle-alert", __iconNode$R);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$Q = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["path", { d: "m16 12-4-4-4 4", key: "177agl" }],
-  ["path", { d: "M12 16V8", key: "1sbj14" }]
-];
-const CircleArrowUp = createLucideIcon("circle-arrow-up", __iconNode$Q);
-/**
- * @license lucide-react v0.546.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$P = [
-  ["path", { d: "M21.801 10A10 10 0 1 1 17 3.335", key: "yps3ct" }],
-  ["path", { d: "m9 11 3 3L22 4", key: "1pflzl" }]
-];
-const CircleCheckBig = createLucideIcon("circle-check-big", __iconNode$P);
-/**
- * @license lucide-react v0.546.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$O = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
-];
-const CircleCheck = createLucideIcon("circle-check", __iconNode$O);
-/**
- * @license lucide-react v0.546.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$N = [
   [
     "path",
     {
@@ -14943,26 +14979,26 @@ const __iconNode$N = [
   ],
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]
 ];
-const CirclePlay = createLucideIcon("circle-play", __iconNode$N);
+const CirclePlay = createLucideIcon("circle-play", __iconNode$Q);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$M = [
+const __iconNode$P = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["path", { d: "M8 12h8", key: "1wcyev" }],
   ["path", { d: "M12 8v8", key: "napkw2" }]
 ];
-const CirclePlus = createLucideIcon("circle-plus", __iconNode$M);
+const CirclePlus = createLucideIcon("circle-plus", __iconNode$P);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$L = [
+const __iconNode$O = [
   ["rect", { width: "8", height: "4", x: "8", y: "2", rx: "1", ry: "1", key: "tgr4d6" }],
   [
     "path",
@@ -14973,38 +15009,38 @@ const __iconNode$L = [
   ],
   ["path", { d: "m9 14 2 2 4-4", key: "df797q" }]
 ];
-const ClipboardCheck = createLucideIcon("clipboard-check", __iconNode$L);
+const ClipboardCheck = createLucideIcon("clipboard-check", __iconNode$O);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$K = [
+const __iconNode$N = [
   ["path", { d: "M12 6v6l4 2", key: "mmk7yg" }],
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]
 ];
-const Clock = createLucideIcon("clock", __iconNode$K);
+const Clock = createLucideIcon("clock", __iconNode$N);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$J = [
+const __iconNode$M = [
   ["circle", { cx: "8", cy: "8", r: "6", key: "3yglwk" }],
   ["path", { d: "M18.09 10.37A6 6 0 1 1 10.34 18", key: "t5s6rm" }],
   ["path", { d: "M7 6h1v4", key: "1obek4" }],
   ["path", { d: "m16.71 13.88.7.71-2.82 2.82", key: "1rbuyh" }]
 ];
-const Coins = createLucideIcon("coins", __iconNode$J);
+const Coins = createLucideIcon("coins", __iconNode$M);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$I = [
+const __iconNode$L = [
   ["path", { d: "M10 2v2", key: "7u0qdc" }],
   ["path", { d: "M14 2v2", key: "6buw04" }],
   [
@@ -15016,14 +15052,14 @@ const __iconNode$I = [
   ],
   ["path", { d: "M6 2v2", key: "colzsn" }]
 ];
-const Coffee = createLucideIcon("coffee", __iconNode$I);
+const Coffee = createLucideIcon("coffee", __iconNode$L);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$H = [
+const __iconNode$K = [
   ["path", { d: "M12 20v2", key: "1lh1kg" }],
   ["path", { d: "M12 2v2", key: "tus03m" }],
   ["path", { d: "M17 20v2", key: "1rnc9c" }],
@@ -15039,14 +15075,14 @@ const __iconNode$H = [
   ["rect", { x: "4", y: "4", width: "16", height: "16", rx: "2", key: "1vbyd7" }],
   ["rect", { x: "8", y: "8", width: "8", height: "8", rx: "1", key: "z9xiuo" }]
 ];
-const Cpu = createLucideIcon("cpu", __iconNode$H);
+const Cpu = createLucideIcon("cpu", __iconNode$K);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$G = [
+const __iconNode$J = [
   [
     "path",
     {
@@ -15056,14 +15092,14 @@ const __iconNode$G = [
   ],
   ["path", { d: "M5 21h14", key: "11awu3" }]
 ];
-const Crown = createLucideIcon("crown", __iconNode$G);
+const Crown = createLucideIcon("crown", __iconNode$J);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$F = [
+const __iconNode$I = [
   ["rect", { width: "12", height: "12", x: "2", y: "10", rx: "2", ry: "2", key: "6agr2n" }],
   [
     "path",
@@ -15074,26 +15110,26 @@ const __iconNode$F = [
   ["path", { d: "M15 6h.01", key: "cblpky" }],
   ["path", { d: "M18 9h.01", key: "2061c0" }]
 ];
-const Dices = createLucideIcon("dices", __iconNode$F);
+const Dices = createLucideIcon("dices", __iconNode$I);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$E = [
+const __iconNode$H = [
   ["path", { d: "M12 15V3", key: "m9g1x1" }],
   ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
   ["path", { d: "m7 10 5 5 5-5", key: "brsn70" }]
 ];
-const Download = createLucideIcon("download", __iconNode$E);
+const Download = createLucideIcon("download", __iconNode$H);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$D = [
+const __iconNode$G = [
   ["path", { d: "M12 16h.01", key: "1drbdi" }],
   ["path", { d: "M16 16h.01", key: "1f9h7w" }],
   [
@@ -15105,14 +15141,14 @@ const __iconNode$D = [
   ],
   ["path", { d: "M8 16h.01", key: "18s6g9" }]
 ];
-const Factory = createLucideIcon("factory", __iconNode$D);
+const Factory = createLucideIcon("factory", __iconNode$G);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$C = [
+const __iconNode$F = [
   ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }],
   ["path", { d: "M7 3v18", key: "bbkbws" }],
   ["path", { d: "M3 7.5h4", key: "zfgn84" }],
@@ -15122,14 +15158,14 @@ const __iconNode$C = [
   ["path", { d: "M17 7.5h4", key: "myr1c1" }],
   ["path", { d: "M17 16.5h4", key: "go4c1d" }]
 ];
-const Film = createLucideIcon("film", __iconNode$C);
+const Film = createLucideIcon("film", __iconNode$F);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$B = [
+const __iconNode$E = [
   [
     "path",
     {
@@ -15138,25 +15174,45 @@ const __iconNode$B = [
     }
   ]
 ];
-const Flame = createLucideIcon("flame", __iconNode$B);
+const Flame = createLucideIcon("flame", __iconNode$E);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$A = [
+const __iconNode$D = [
+  ["line", { x1: "6", x2: "10", y1: "11", y2: "11", key: "1gktln" }],
+  ["line", { x1: "8", x2: "8", y1: "9", y2: "13", key: "qnk9ow" }],
+  ["line", { x1: "15", x2: "15.01", y1: "12", y2: "12", key: "krot7o" }],
+  ["line", { x1: "18", x2: "18.01", y1: "10", y2: "10", key: "1lcuu1" }],
+  [
+    "path",
+    {
+      d: "M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z",
+      key: "mfqc10"
+    }
+  ]
+];
+const Gamepad2 = createLucideIcon("gamepad-2", __iconNode$D);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$C = [
   ["path", { d: "m12 14 4-4", key: "9kzdfg" }],
   ["path", { d: "M3.34 19a10 10 0 1 1 17.32 0", key: "19p75a" }]
 ];
-const Gauge = createLucideIcon("gauge", __iconNode$A);
+const Gauge = createLucideIcon("gauge", __iconNode$C);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$z = [
+const __iconNode$B = [
   ["path", { d: "M10.5 3 8 9l4 13 4-13-2.5-6", key: "b3dvk1" }],
   [
     "path",
@@ -15167,14 +15223,14 @@ const __iconNode$z = [
   ],
   ["path", { d: "M2 9h20", key: "16fsjt" }]
 ];
-const Gem = createLucideIcon("gem", __iconNode$z);
+const Gem = createLucideIcon("gem", __iconNode$B);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$y = [
+const __iconNode$A = [
   ["rect", { x: "3", y: "8", width: "18", height: "4", rx: "1", key: "bkv52" }],
   ["path", { d: "M12 8v13", key: "1c76mn" }],
   ["path", { d: "M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7", key: "6wjy6b" }],
@@ -15186,26 +15242,26 @@ const __iconNode$y = [
     }
   ]
 ];
-const Gift = createLucideIcon("gift", __iconNode$y);
+const Gift = createLucideIcon("gift", __iconNode$A);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$x = [
+const __iconNode$z = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["path", { d: "M12 16v-4", key: "1dtifu" }],
   ["path", { d: "M12 8h.01", key: "e9boi3" }]
 ];
-const Info = createLucideIcon("info", __iconNode$x);
+const Info = createLucideIcon("info", __iconNode$z);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$w = [
+const __iconNode$y = [
   [
     "path",
     {
@@ -15228,15 +15284,37 @@ const __iconNode$w = [
     }
   ]
 ];
-const Layers = createLucideIcon("layers", __iconNode$w);
+const Layers = createLucideIcon("layers", __iconNode$y);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$v = [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]];
-const LoaderCircle = createLucideIcon("loader-circle", __iconNode$v);
+const __iconNode$x = [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]];
+const LoaderCircle = createLucideIcon("loader-circle", __iconNode$x);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$w = [
+  ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
+  ["path", { d: "M7 11V7a5 5 0 0 1 9.9-1", key: "1mm8w8" }]
+];
+const LockOpen = createLucideIcon("lock-open", __iconNode$w);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$v = [
+  ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
+  ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
+];
+const Lock = createLucideIcon("lock", __iconNode$v);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -15244,10 +15322,11 @@ const LoaderCircle = createLucideIcon("loader-circle", __iconNode$v);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$u = [
-  ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
-  ["path", { d: "M7 11V7a5 5 0 0 1 9.9-1", key: "1mm8w8" }]
+  ["path", { d: "M9 18V5l12-2v13", key: "1jmyc2" }],
+  ["circle", { cx: "6", cy: "18", r: "3", key: "fqmcym" }],
+  ["circle", { cx: "18", cy: "16", r: "3", key: "1hluhg" }]
 ];
-const LockOpen = createLucideIcon("lock-open", __iconNode$u);
+const Music = createLucideIcon("music", __iconNode$u);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -15255,29 +15334,6 @@ const LockOpen = createLucideIcon("lock-open", __iconNode$u);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$t = [
-  ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
-  ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
-];
-const Lock = createLucideIcon("lock", __iconNode$t);
-/**
- * @license lucide-react v0.546.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$s = [
-  ["path", { d: "M9 18V5l12-2v13", key: "1jmyc2" }],
-  ["circle", { cx: "6", cy: "18", r: "3", key: "fqmcym" }],
-  ["circle", { cx: "18", cy: "16", r: "3", key: "1hluhg" }]
-];
-const Music = createLucideIcon("music", __iconNode$s);
-/**
- * @license lucide-react v0.546.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$r = [
   [
     "path",
     {
@@ -15289,14 +15345,14 @@ const __iconNode$r = [
   ["polyline", { points: "3.29 7 12 12 20.71 7", key: "ousv84" }],
   ["path", { d: "m7.5 4.27 9 5.15", key: "1c824w" }]
 ];
-const Package = createLucideIcon("package", __iconNode$r);
+const Package = createLucideIcon("package", __iconNode$t);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$q = [
+const __iconNode$s = [
   [
     "path",
     {
@@ -15309,7 +15365,32 @@ const __iconNode$q = [
   ["circle", { cx: "6.5", cy: "12.5", r: ".5", fill: "currentColor", key: "qy21gx" }],
   ["circle", { cx: "8.5", cy: "7.5", r: ".5", fill: "currentColor", key: "fotxhn" }]
 ];
-const Palette = createLucideIcon("palette", __iconNode$q);
+const Palette = createLucideIcon("palette", __iconNode$s);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$r = [
+  ["path", { d: "M5 12h14", key: "1ays0h" }],
+  ["path", { d: "M12 5v14", key: "s699le" }]
+];
+const Plus = createLucideIcon("plus", __iconNode$r);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$q = [
+  ["path", { d: "M16.247 7.761a6 6 0 0 1 0 8.478", key: "1fwjs5" }],
+  ["path", { d: "M19.075 4.933a10 10 0 0 1 0 14.134", key: "ehdyv1" }],
+  ["path", { d: "M4.925 19.067a10 10 0 0 1 0-14.134", key: "1q22gi" }],
+  ["path", { d: "M7.753 16.239a6 6 0 0 1 0-8.478", key: "r2q7qm" }],
+  ["circle", { cx: "12", cy: "12", r: "2", key: "1c9p78" }]
+];
+const Radio = createLucideIcon("radio", __iconNode$q);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -15317,10 +15398,12 @@ const Palette = createLucideIcon("palette", __iconNode$q);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$p = [
-  ["path", { d: "M5 12h14", key: "1ays0h" }],
-  ["path", { d: "M12 5v14", key: "s699le" }]
+  ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
+  ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
+  ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
+  ["path", { d: "M8 16H3v5", key: "1cv678" }]
 ];
-const Plus = createLucideIcon("plus", __iconNode$p);
+const RefreshCw = createLucideIcon("refresh-cw", __iconNode$p);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -15328,19 +15411,6 @@ const Plus = createLucideIcon("plus", __iconNode$p);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$o = [
-  ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
-  ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
-  ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
-  ["path", { d: "M8 16H3v5", key: "1cv678" }]
-];
-const RefreshCw = createLucideIcon("refresh-cw", __iconNode$o);
-/**
- * @license lucide-react v0.546.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$n = [
   [
     "path",
     {
@@ -15358,7 +15428,18 @@ const __iconNode$n = [
   ["path", { d: "M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0", key: "1f8sc4" }],
   ["path", { d: "M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5", key: "qeys4" }]
 ];
-const Rocket = createLucideIcon("rocket", __iconNode$n);
+const Rocket = createLucideIcon("rocket", __iconNode$o);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$n = [
+  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
+  ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
+];
+const RotateCcw = createLucideIcon("rotate-ccw", __iconNode$n);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -15366,10 +15447,10 @@ const Rocket = createLucideIcon("rocket", __iconNode$n);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$m = [
-  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
-  ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
+  ["path", { d: "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8", key: "1p45f6" }],
+  ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
 ];
-const RotateCcw = createLucideIcon("rotate-ccw", __iconNode$m);
+const RotateCw = createLucideIcon("rotate-cw", __iconNode$m);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -15377,10 +15458,16 @@ const RotateCcw = createLucideIcon("rotate-ccw", __iconNode$m);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$l = [
-  ["path", { d: "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8", key: "1p45f6" }],
-  ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
+  [
+    "path",
+    {
+      d: "M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915",
+      key: "1i5ecw"
+    }
+  ],
+  ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
 ];
-const RotateCw = createLucideIcon("rotate-cw", __iconNode$l);
+const Settings = createLucideIcon("settings", __iconNode$l);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -15391,13 +15478,13 @@ const __iconNode$k = [
   [
     "path",
     {
-      d: "M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915",
-      key: "1i5ecw"
+      d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
+      key: "oel41y"
     }
   ],
-  ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
+  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
 ];
-const Settings = createLucideIcon("settings", __iconNode$k);
+const ShieldCheck = createLucideIcon("shield-check", __iconNode$k);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -15405,23 +15492,6 @@ const Settings = createLucideIcon("settings", __iconNode$k);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$j = [
-  [
-    "path",
-    {
-      d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
-      key: "oel41y"
-    }
-  ],
-  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
-];
-const ShieldCheck = createLucideIcon("shield-check", __iconNode$j);
-/**
- * @license lucide-react v0.546.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$i = [
   ["path", { d: "M16 10a4 4 0 0 1-8 0", key: "1ltviw" }],
   ["path", { d: "M3.103 6.034h17.794", key: "awc11p" }],
   [
@@ -15432,14 +15502,14 @@ const __iconNode$i = [
     }
   ]
 ];
-const ShoppingBag = createLucideIcon("shopping-bag", __iconNode$i);
+const ShoppingBag = createLucideIcon("shopping-bag", __iconNode$j);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$h = [
+const __iconNode$i = [
   ["circle", { cx: "8", cy: "21", r: "1", key: "jimo8o" }],
   ["circle", { cx: "19", cy: "21", r: "1", key: "13723u" }],
   [
@@ -15450,14 +15520,14 @@ const __iconNode$h = [
     }
   ]
 ];
-const ShoppingCart = createLucideIcon("shopping-cart", __iconNode$h);
+const ShoppingCart = createLucideIcon("shopping-cart", __iconNode$i);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$g = [
+const __iconNode$h = [
   ["path", { d: "M10 8h4", key: "1sr2af" }],
   ["path", { d: "M12 21v-9", key: "17s77i" }],
   ["path", { d: "M12 8V3", key: "13r4qs" }],
@@ -15468,7 +15538,18 @@ const __iconNode$g = [
   ["path", { d: "M5 10V3", key: "cb8scm" }],
   ["path", { d: "M5 21v-7", key: "1w1uti" }]
 ];
-const SlidersVertical = createLucideIcon("sliders-vertical", __iconNode$g);
+const SlidersVertical = createLucideIcon("sliders-vertical", __iconNode$h);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$g = [
+  ["rect", { width: "14", height: "20", x: "5", y: "2", rx: "2", ry: "2", key: "1yt0o3" }],
+  ["path", { d: "M12 18h.01", key: "mhygvu" }]
+];
+const Smartphone = createLucideIcon("smartphone", __iconNode$g);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -15476,17 +15557,6 @@ const SlidersVertical = createLucideIcon("sliders-vertical", __iconNode$g);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$f = [
-  ["rect", { width: "14", height: "20", x: "5", y: "2", rx: "2", ry: "2", key: "1yt0o3" }],
-  ["path", { d: "M12 18h.01", key: "mhygvu" }]
-];
-const Smartphone = createLucideIcon("smartphone", __iconNode$f);
-/**
- * @license lucide-react v0.546.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$e = [
   [
     "path",
     {
@@ -15498,14 +15568,14 @@ const __iconNode$e = [
   ["path", { d: "M22 4h-4", key: "gwowj6" }],
   ["circle", { cx: "4", cy: "20", r: "2", key: "6kqj1y" }]
 ];
-const Sparkles = createLucideIcon("sparkles", __iconNode$e);
+const Sparkles = createLucideIcon("sparkles", __iconNode$f);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$d = [
+const __iconNode$e = [
   [
     "path",
     {
@@ -15514,14 +15584,14 @@ const __iconNode$d = [
     }
   ]
 ];
-const Star = createLucideIcon("star", __iconNode$d);
+const Star = createLucideIcon("star", __iconNode$e);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$c = [
+const __iconNode$d = [
   ["path", { d: "M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5", key: "slp6dd" }],
   [
     "path",
@@ -15532,14 +15602,14 @@ const __iconNode$c = [
   ],
   ["path", { d: "M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05", key: "wn3emo" }]
 ];
-const Store = createLucideIcon("store", __iconNode$c);
+const Store = createLucideIcon("store", __iconNode$d);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$b = [
+const __iconNode$c = [
   [
     "path",
     {
@@ -15549,7 +15619,19 @@ const __iconNode$b = [
   ],
   ["circle", { cx: "7.5", cy: "7.5", r: ".5", fill: "currentColor", key: "kqv944" }]
 ];
-const Tag = createLucideIcon("tag", __iconNode$b);
+const Tag = createLucideIcon("tag", __iconNode$c);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$b = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["circle", { cx: "12", cy: "12", r: "6", key: "1vlfrh" }],
+  ["circle", { cx: "12", cy: "12", r: "2", key: "1c9p78" }]
+];
+const Target = createLucideIcon("target", __iconNode$b);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -15557,18 +15639,6 @@ const Tag = createLucideIcon("tag", __iconNode$b);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$a = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["circle", { cx: "12", cy: "12", r: "6", key: "1vlfrh" }],
-  ["circle", { cx: "12", cy: "12", r: "2", key: "1c9p78" }]
-];
-const Target = createLucideIcon("target", __iconNode$a);
-/**
- * @license lucide-react v0.546.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$9 = [
   [
     "path",
     {
@@ -15580,7 +15650,19 @@ const __iconNode$9 = [
   ["path", { d: "M13 17v2", key: "1ont0d" }],
   ["path", { d: "M13 11v2", key: "1wjjxi" }]
 ];
-const Ticket = createLucideIcon("ticket", __iconNode$9);
+const Ticket = createLucideIcon("ticket", __iconNode$a);
+/**
+ * @license lucide-react v0.546.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$9 = [
+  ["line", { x1: "10", x2: "14", y1: "2", y2: "2", key: "14vaq8" }],
+  ["line", { x1: "12", x2: "15", y1: "14", y2: "11", key: "17fdiu" }],
+  ["circle", { cx: "12", cy: "14", r: "8", key: "1e1u0o" }]
+];
+const Timer = createLucideIcon("timer", __iconNode$9);
 /**
  * @license lucide-react v0.546.0 - ISC
  *
@@ -15863,8 +15945,8 @@ const BottomNav = ({
     },
     {
       id: "arcade",
-      label: "Casino",
-      Icon: Dices,
+      label: "Entertainment",
+      Icon: Gamepad2,
       badge: hasFreeWheelSpin ? 1 : 0,
       activeClass: "bg-rose-100 text-rose-900 border-rose-300 shadow-sm"
     }
@@ -15879,7 +15961,7 @@ const BottomNav = ({
         className: `relative flex flex-col items-center justify-center py-2 px-1 rounded-xl border transition-all duration-150 cursor-pointer whitespace-nowrap min-h-[44px] ${isActive ? `${tab.activeClass} font-bold` : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 border-transparent"}`,
         children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(IconComponent, { className: "w-4 h-4 shrink-0" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[10px] tracking-tight leading-none mt-1 font-semibold truncate max-w-full", children: tab.label }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[9px] sm:text-[10px] tracking-tight leading-none mt-1 font-semibold truncate max-w-full", children: tab.label }),
           tab.badge && tab.badge > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "absolute top-1 right-1.5 min-w-4 h-4 px-1 rounded-full bg-amber-400 text-slate-950 font-extrabold text-[9px] flex items-center justify-center tabular-nums shadow-sm", children: tab.badge }) : null
         ]
       },
@@ -17104,9 +17186,32 @@ var module$1 = {};
 })(), module$1, false);
 const confetti = module$1.exports;
 module$1.exports.create;
+let mainThreadConfetti = null;
+function getSafeConfetti() {
+  if (typeof window === "undefined" || typeof document === "undefined") {
+    return null;
+  }
+  if (!mainThreadConfetti) {
+    mainThreadConfetti = confetti.create(void 0, {
+      resize: true,
+      useWorker: false,
+      disableForReducedMotion: true
+    });
+  }
+  return mainThreadConfetti;
+}
 function triggerConfetti(options) {
   try {
-    confetti(options);
+    const fire = getSafeConfetti();
+    if (!fire) return;
+    const result = fire({
+      disableForReducedMotion: true,
+      ...options
+    });
+    if (result && typeof result.catch === "function") {
+      result.catch(() => {
+      });
+    }
   } catch {
   }
 }
@@ -17362,7 +17467,7 @@ const DailyMissionsModal = ({
     soundManager.playSound("click", state.settings.soundFx);
     onClose();
   };
-  return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/40 backdrop-blur-sm animate-scaleIn", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative w-full max-w-md max-h-[90vh] bg-[#F8FAFF] rounded-2xl shadow-2xl border border-indigo-200 flex flex-col overflow-hidden", children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/40 backdrop-blur-sm", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative w-full max-w-md max-h-[90vh] bg-[#F8FAFF] rounded-2xl shadow-2xl border border-indigo-200 flex flex-col overflow-hidden animate-scaleIn", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       "button",
       {
@@ -17519,12 +17624,12 @@ const ItemDetailModal = ({
     return /* @__PURE__ */ jsxRuntimeExports.jsx(
       "div",
       {
-        className: "fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 select-none animate-scaleIn",
+        className: "fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 select-none",
         onClick: onClose,
         children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
           "div",
           {
-            className: "bg-white border-2 border-violet-300 rounded-3xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-3.5 relative text-slate-900 max-h-[88vh] overflow-y-auto no-scrollbar",
+            className: "bg-white border-2 border-violet-300 rounded-3xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-3.5 relative text-slate-900 max-h-[88vh] overflow-y-auto no-scrollbar animate-scaleIn",
             onClick: (e) => e.stopPropagation(),
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -17657,12 +17762,12 @@ const ItemDetailModal = ({
   return /* @__PURE__ */ jsxRuntimeExports.jsx(
     "div",
     {
-      className: "fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 select-none animate-scaleIn",
+      className: "fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 select-none",
       onClick: onClose,
       children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "div",
         {
-          className: "bg-white border-2 border-indigo-200 rounded-3xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-3.5 relative text-slate-900 max-h-[88vh] overflow-y-auto no-scrollbar",
+          className: "bg-white border-2 border-indigo-200 rounded-3xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-3.5 relative text-slate-900 max-h-[88vh] overflow-y-auto no-scrollbar animate-scaleIn",
           onClick: (e) => e.stopPropagation(),
           children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -18019,7 +18124,7 @@ var NativeAdPluginEvents;
   NativeAdPluginEvents2["AdPaid"] = "nativeAdPaid";
 })(NativeAdPluginEvents || (NativeAdPluginEvents = {}));
 const nativeAdBridge = registerPlugin("AdMob", {
-  web: () => __vitePreload(() => import("./web-CEkuYzji.js"), true ? [] : void 0).then((m) => new m.AdMobWeb())
+  web: () => __vitePreload(() => import("./web-BaHJuAZZ.js"), true ? [] : void 0).then((m) => new m.AdMobWeb())
 });
 const AdMob = nativeAdBridge;
 const ADMOB_CONFIG = {
@@ -18070,6 +18175,10 @@ function isNativeAdMob() {
 function isInterstitialReady() {
   if (!isNativeAdMob()) return false;
   return Boolean(preparedInterstitialUnitId);
+}
+function isRewardedReady() {
+  if (!isNativeAdMob()) return false;
+  return Boolean(preparedRewardedUnitId);
 }
 function registerWebInterstitialHandler(handler) {
   webInterstitialHandler = handler;
@@ -18130,7 +18239,7 @@ async function preloadRewardedAd() {
         AdMob.prepareRewardVideoAd({
           adId: ADMOB_CONFIG.rewardedAdUnitId,
           isTesting: IS_TEST_MODE,
-          immersiveMode: true
+          immersiveMode: false
         }),
         PREPARE_TIMEOUT_MS,
         "AdMob took too long to respond. Please check your connection and try again."
@@ -18161,7 +18270,7 @@ async function preloadInterstitialAd() {
         AdMob.prepareInterstitial({
           adId: ADMOB_CONFIG.interstitialAdUnitId,
           isTesting: IS_TEST_MODE,
-          immersiveMode: true
+          immersiveMode: false
         }),
         PREPARE_TIMEOUT_MS,
         "Interstitial preload timed out"
@@ -18214,7 +18323,7 @@ async function showNativeRewardedAd() {
     });
     await Promise.race([
       dismissedPromise,
-      new Promise((resolve) => setTimeout(resolve, 600))
+      new Promise((resolve) => setTimeout(resolve, 15e3))
     ]);
     lastInterstitialShownAt = Date.now();
     void preloadRewardedAd();
@@ -18259,23 +18368,21 @@ async function showNativeInterstitialAd() {
   let dismissedHandle = null;
   let failedHandle = null;
   let timer = null;
+  let settled = false;
+  let resolveClose = null;
   const waitForClose = new Promise((resolve) => {
-    let settled = false;
-    const finish = () => {
-      if (settled) return;
-      settled = true;
-      if (timer) clearTimeout(timer);
-      resolve();
-    };
-    void AdMob.addListener(InterstitialAdPluginEvents.Dismissed, finish).then((h) => {
-      dismissedHandle = h;
-    });
-    void AdMob.addListener(InterstitialAdPluginEvents.FailedToShow, finish).then((h) => {
-      failedHandle = h;
-    });
-    timer = setTimeout(finish, INTERSTITIAL_CLOSE_TIMEOUT_MS);
+    resolveClose = resolve;
   });
+  const finish = () => {
+    if (settled) return;
+    settled = true;
+    if (timer) clearTimeout(timer);
+    resolveClose == null ? void 0 : resolveClose();
+  };
   try {
+    dismissedHandle = await AdMob.addListener(InterstitialAdPluginEvents.Dismissed, finish);
+    failedHandle = await AdMob.addListener(InterstitialAdPluginEvents.FailedToShow, finish);
+    timer = setTimeout(finish, INTERSTITIAL_CLOSE_TIMEOUT_MS);
     await AdMob.showInterstitial({
       adId: unitIdToShow
     });
@@ -18284,6 +18391,7 @@ async function showNativeInterstitialAd() {
     scheduleInterstitialPreload(300);
     return { completed: true };
   } catch (err) {
+    finish();
     console.warn("Interstitial show skipped:", err);
     scheduleInterstitialPreload(1200);
     return { completed: true };
@@ -20900,7 +21008,7 @@ var INTRO_ELIGIBILITY_STATUS;
   INTRO_ELIGIBILITY_STATUS2[INTRO_ELIGIBILITY_STATUS2["INTRO_ELIGIBILITY_STATUS_ELIGIBLE"] = 2] = "INTRO_ELIGIBILITY_STATUS_ELIGIBLE";
 })(INTRO_ELIGIBILITY_STATUS || (INTRO_ELIGIBILITY_STATUS = {}));
 const NativePurchases = registerPlugin("NativePurchases", {
-  web: () => __vitePreload(() => import("./web-JgGWdOXO.js"), true ? [] : void 0).then((m) => new m.NativePurchasesWeb())
+  web: () => __vitePreload(() => import("./web-DIe15B-q.js"), true ? [] : void 0).then((m) => new m.NativePurchasesWeb())
 });
 const IAP_CATALOG = [
   {
@@ -22056,7 +22164,7 @@ const ShopView = ({
         onClose: () => setInspectedConsumable(null)
       }
     ),
-    rewardModal && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 animate-scaleIn", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-white border-2 border-amber-300 rounded-3xl p-5 max-w-sm w-full shadow-2xl flex flex-col items-center text-center relative text-slate-900", children: [
+    rewardModal && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-white border-2 border-amber-300 rounded-3xl p-5 max-w-sm w-full shadow-2xl flex flex-col items-center text-center relative text-slate-900 animate-scaleIn", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         "button",
         {
@@ -22199,6 +22307,21 @@ const SAFE_POOLS = [
   { label: "+280 Coins & +8 Energy", tier: "solid", coins: 280, gems: 0, energy: 8 },
   { label: "+120 Coins & +1 Promoter", tier: "starter", coins: 120, gems: 0, energy: 0, consumable: true }
 ];
+const MEMORY_ICONS = ["⚙️", "🪵", "⚡", "💎", "👑", "🔧"];
+function createMemoryDeck() {
+  const doubled = [...MEMORY_ICONS, ...MEMORY_ICONS];
+  for (let i = doubled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [doubled[i], doubled[j]] = [doubled[j], doubled[i]];
+  }
+  return doubled.map((icon, idx) => ({ id: idx, icon, matched: false }));
+}
+const SIMON_PADS = [
+  { id: 0, label: "Gear", icon: "⚙️", freq: 329.63, idle: "bg-amber-100 border-amber-300 text-amber-900", lit: "bg-amber-400 border-amber-600 text-slate-950 scale-95 ring-4 ring-amber-300" },
+  { id: 1, label: "Surge", icon: "⚡", freq: 440, idle: "bg-emerald-100 border-emerald-300 text-emerald-900", lit: "bg-emerald-400 border-emerald-600 text-slate-950 scale-95 ring-4 ring-emerald-300" },
+  { id: 2, label: "Crystal", icon: "💎", freq: 554.37, idle: "bg-sky-100 border-sky-300 text-sky-900", lit: "bg-sky-400 border-sky-600 text-slate-950 scale-95 ring-4 ring-sky-300" },
+  { id: 3, label: "Core", icon: "🔥", freq: 659.25, idle: "bg-rose-100 border-rose-300 text-rose-900", lit: "bg-rose-400 border-rose-600 text-white scale-95 ring-4 ring-rose-300" }
+];
 const DieFace = ({ value, rolling }) => {
   const pipsMap = {
     1: [4],
@@ -22248,11 +22371,34 @@ const ArcadeView = ({
     () => [...SAFE_POOLS].sort(() => Math.random() - 0.5)
   );
   const [openedSafeIdx, setOpenedSafeIdx] = reactExports.useState(null);
+  const [memoryCards, setMemoryCards] = reactExports.useState(() => createMemoryDeck());
+  const [flippedIndices, setFlippedIndices] = reactExports.useState([]);
+  const [memoryMoves, setMemoryMoves] = reactExports.useState(0);
+  const [memoryBestMoves, setMemoryBestMoves] = reactExports.useState(null);
+  const [memoryLocked, setMemoryLocked] = reactExports.useState(false);
+  const [memoryCompleted, setMemoryCompleted] = reactExports.useState(false);
+  const [reflexActive, setReflexActive] = reactExports.useState(false);
+  const [reflexTimeLeft, setReflexTimeLeft] = reactExports.useState(15);
+  const [reflexScore, setReflexScore] = reactExports.useState(0);
+  const [reflexBestScore, setReflexBestScore] = reactExports.useState(0);
+  const [reflexCell, setReflexCell] = reactExports.useState(null);
+  const reflexIntervalRef = reactExports.useRef(null);
+  const reflexSpawnRef = reactExports.useRef(null);
+  const reflexScoreRef = reactExports.useRef(0);
+  const [simonSequence, setSimonSequence] = reactExports.useState([]);
+  const [simonPlayerIdx, setSimonPlayerIdx] = reactExports.useState(0);
+  const [simonPhase, setSimonPhase] = reactExports.useState("idle");
+  const [simonActivePad, setSimonActivePad] = reactExports.useState(null);
+  const [simonBestRound, setSimonBestRound] = reactExports.useState(0);
+  const [recRewardsToday, setRecRewardsToday] = reactExports.useState(0);
+  const MAX_PAID_REC_ROUNDS = 6;
   const timersRef = reactExports.useRef([]);
   reactExports.useEffect(() => {
     return () => {
       timersRef.current.forEach((t) => window.clearTimeout(t));
       timersRef.current = [];
+      if (reflexIntervalRef.current !== null) window.clearInterval(reflexIntervalRef.current);
+      if (reflexSpawnRef.current !== null) window.clearInterval(reflexSpawnRef.current);
     };
   }, []);
   const scheduleTimer = (fn, ms) => {
@@ -22293,10 +22439,10 @@ const ArcadeView = ({
         });
         soundManager.playSound("upgrade", state.settings.soundFx);
         triggerConfetti({ particleCount: 40, spread: 55, origin: { y: 0.45 } });
-        notify("+1 Casino Spin unlocked!", "win");
-        onAddFloatingText == null ? void 0 : onAddFloatingText("+1 Casino Spin", window.innerWidth / 2, window.innerHeight * 0.36, "#7C3AED");
+        notify("+1 Entertainment Spin unlocked!", "win");
+        onAddFloatingText == null ? void 0 : onAddFloatingText("+1 Entertainment Spin", window.innerWidth / 2, window.innerHeight * 0.36, "#7C3AED");
       },
-      "Unlock +1 Casino Spin"
+      "Unlock +1 Entertainment Spin"
     );
   };
   const recordArcadeWin = (coinsWon, isSpin = false) => {
@@ -22342,7 +22488,7 @@ const ArcadeView = ({
     if (isWheelSpinning) return;
     if (mode !== "ad" && nonAdSpinsLeft <= 0) {
       soundManager.playSound("error", state.settings.soundFx);
-      notify("0 Casino spins left without ads! Watch an ad to unlock +1 Spin.", "error");
+      notify("0 Entertainment spins left without ads! Watch an ad to unlock +1 Spin.", "error");
       handleWatchAdForSpins();
       return;
     }
@@ -22509,7 +22655,7 @@ const ArcadeView = ({
     if (isSlotSpinning) return;
     if (nonAdSpinsLeft <= 0) {
       soundManager.playSound("error", state.settings.soundFx);
-      notify("0 Casino spins left without ads! Watch an ad to unlock +1 Spin.", "error");
+      notify("0 Entertainment spins left without ads! Watch an ad to unlock +1 Spin.", "error");
       handleWatchAdForSpins();
       return;
     }
@@ -22733,14 +22879,231 @@ const ArcadeView = ({
     setOpenedSafeIdx(null);
     setSafeRoundId((r) => r + 1);
   };
+  const handleResetMemory = () => {
+    soundManager.playSound("click", state.settings.soundFx);
+    setMemoryCards(createMemoryDeck());
+    setFlippedIndices([]);
+    setMemoryMoves(0);
+    setMemoryLocked(false);
+    setMemoryCompleted(false);
+  };
+  const handleFlipMemoryCard = (idx) => {
+    if (memoryLocked || memoryCompleted) return;
+    if (memoryCards[idx].matched || flippedIndices.includes(idx)) return;
+    soundManager.playSound("click", state.settings.soundFx);
+    const nextFlipped = [...flippedIndices, idx];
+    setFlippedIndices(nextFlipped);
+    if (nextFlipped.length === 2) {
+      const [firstIdx, secondIdx] = nextFlipped;
+      const nextMoves = memoryMoves + 1;
+      setMemoryMoves(nextMoves);
+      if (memoryCards[firstIdx].icon === memoryCards[secondIdx].icon) {
+        const updated = memoryCards.map(
+          (c, i) => i === firstIdx || i === secondIdx ? { ...c, matched: true } : c
+        );
+        setMemoryCards(updated);
+        setFlippedIndices([]);
+        soundManager.playSound("merge", state.settings.soundFx);
+        if (updated.every((c) => c.matched)) {
+          setMemoryCompleted(true);
+          setMemoryBestMoves((prev) => prev === null ? nextMoves : Math.min(prev, nextMoves));
+          if (recRewardsToday < MAX_PAID_REC_ROUNDS) {
+            const isFast = nextMoves <= 10;
+            const coinBonus = isFast ? 180 : 110;
+            const energyBonus = isFast ? 2 : 1;
+            setRecRewardsToday((r) => r + 1);
+            recordArcadeWin(coinBonus);
+            onUpdateState((prev) => ({
+              ...prev,
+              energy: Math.min(MAX_ENERGY_CAP, prev.energy + energyBonus)
+            }));
+            soundManager.playSound("upgrade", state.settings.soundFx);
+            triggerConfetti({ particleCount: isFast ? 55 : 30, spread: 60, origin: { y: 0.5 } });
+            notify(`Pairs Cleared in ${nextMoves} moves! +${coinBonus} Coins & +${energyBonus}⚡`, "win");
+            onAddFloatingText == null ? void 0 : onAddFloatingText(`+${coinBonus} Coins`, window.innerWidth / 2, window.innerHeight * 0.45, "#059669");
+          } else {
+            soundManager.playSound("coin", state.settings.soundFx);
+            notify(`Pairs Cleared in ${nextMoves} moves! (Free Practice Mode)`, "info");
+          }
+          scheduleTimer(() => void triggerFrequentInterstitial(), 500);
+        }
+      } else {
+        setMemoryLocked(true);
+        scheduleTimer(() => {
+          setFlippedIndices([]);
+          setMemoryLocked(false);
+        }, 620);
+      }
+    }
+  };
+  const stopReflexTimers = () => {
+    if (reflexIntervalRef.current !== null) {
+      window.clearInterval(reflexIntervalRef.current);
+      reflexIntervalRef.current = null;
+    }
+    if (reflexSpawnRef.current !== null) {
+      window.clearInterval(reflexSpawnRef.current);
+      reflexSpawnRef.current = null;
+    }
+  };
+  const spawnReflexTarget = () => {
+    const idx = Math.floor(Math.random() * 9);
+    const r = Math.random();
+    const kind = r < 0.18 ? "gem" : r < 0.36 ? "fault" : "spark";
+    setReflexCell({ idx, kind });
+  };
+  const finishReflexRound = (finalScore) => {
+    stopReflexTimers();
+    setReflexActive(false);
+    setReflexCell(null);
+    setReflexBestScore((prev) => Math.max(prev, finalScore));
+    if (recRewardsToday < MAX_PAID_REC_ROUNDS) {
+      const coinBonus = finalScore >= 180 ? 220 : finalScore >= 100 ? 140 : 60;
+      const energyBonus = finalScore >= 180 ? 3 : finalScore >= 100 ? 1 : 0;
+      setRecRewardsToday((r) => r + 1);
+      recordArcadeWin(coinBonus);
+      if (energyBonus > 0) {
+        onUpdateState((prev) => ({
+          ...prev,
+          energy: Math.min(MAX_ENERGY_CAP, prev.energy + energyBonus)
+        }));
+      }
+      soundManager.playSound(finalScore >= 140 ? "upgrade" : "coin", state.settings.soundFx);
+      if (finalScore >= 100) {
+        triggerConfetti({ particleCount: 45, spread: 60, origin: { y: 0.5 } });
+      }
+      notify(
+        `Reflex Complete (${finalScore} pts)! +${coinBonus} Coins${energyBonus > 0 ? ` & +${energyBonus}⚡` : ""}`,
+        "win"
+      );
+      onAddFloatingText == null ? void 0 : onAddFloatingText(`+${coinBonus} Coins`, window.innerWidth / 2, window.innerHeight * 0.45, "#0284C7");
+    } else {
+      soundManager.playSound("coin", state.settings.soundFx);
+      notify(`Reflex Round Finished: ${finalScore} pts!`, "info");
+    }
+    scheduleTimer(() => void triggerFrequentInterstitial(), 500);
+  };
+  const handleStartReflex = () => {
+    stopReflexTimers();
+    soundManager.playSound("click", state.settings.soundFx);
+    reflexScoreRef.current = 0;
+    setReflexScore(0);
+    setReflexTimeLeft(15);
+    setReflexActive(true);
+    spawnReflexTarget();
+    reflexSpawnRef.current = window.setInterval(() => {
+      spawnReflexTarget();
+    }, 680);
+    let remaining = 15;
+    reflexIntervalRef.current = window.setInterval(() => {
+      remaining -= 1;
+      setReflexTimeLeft(remaining);
+      if (remaining <= 0) {
+        finishReflexRound(reflexScoreRef.current);
+      }
+    }, 1e3);
+  };
+  const handleTapReflexCell = (idx) => {
+    if (!reflexActive || !reflexCell || reflexCell.idx !== idx) return;
+    if (reflexCell.kind === "fault") {
+      soundManager.playSound("error", state.settings.soundFx);
+      reflexScoreRef.current = Math.max(0, reflexScoreRef.current - 15);
+    } else {
+      const delta = reflexCell.kind === "gem" ? 25 : 10;
+      soundManager.playSound(reflexCell.kind === "gem" ? "coin" : "click", state.settings.soundFx);
+      reflexScoreRef.current += delta;
+    }
+    setReflexScore(reflexScoreRef.current);
+    spawnReflexTarget();
+  };
+  const playSimonSequence = (seq) => {
+    setSimonPhase("showing");
+    setSimonActivePad(null);
+    seq.forEach((padId, stepIdx) => {
+      scheduleTimer(() => {
+        setSimonActivePad(padId);
+        soundManager.playTone(SIMON_PADS[padId].freq, 210, state.settings.soundFx);
+        scheduleTimer(() => {
+          setSimonActivePad(null);
+        }, 280);
+      }, stepIdx * 480 + 250);
+    });
+    scheduleTimer(() => {
+      setSimonActivePad(null);
+      setSimonPlayerIdx(0);
+      setSimonPhase("input");
+    }, seq.length * 480 + 320);
+  };
+  const handleStartSimon = () => {
+    const firstPad = Math.floor(Math.random() * 4);
+    const initial = [firstPad];
+    setSimonSequence(initial);
+    setSimonPlayerIdx(0);
+    playSimonSequence(initial);
+  };
+  const claimSimonReward = (roundsCleared) => {
+    if (roundsCleared <= 0) return;
+    if (recRewardsToday < MAX_PAID_REC_ROUNDS) {
+      const coinBonus = roundsCleared >= 7 ? 420 : roundsCleared >= 5 ? 240 : roundsCleared >= 3 ? 120 : 50;
+      const gemBonus = roundsCleared >= 7 ? 1 : 0;
+      setRecRewardsToday((r) => r + 1);
+      recordArcadeWin(coinBonus);
+      if (gemBonus > 0) {
+        onUpdateState((prev) => ({ ...prev, gems: prev.gems + gemBonus }));
+      }
+      soundManager.playSound(roundsCleared >= 5 ? "upgrade" : "coin", state.settings.soundFx);
+      if (roundsCleared >= 3) {
+        triggerConfetti({ particleCount: 45, spread: 60, origin: { y: 0.5 } });
+      }
+      notify(
+        `Signal Streak ${roundsCleared}! +${coinBonus} Coins${gemBonus > 0 ? ` & +${gemBonus}💎` : ""}`,
+        "win"
+      );
+      onAddFloatingText == null ? void 0 : onAddFloatingText(`+${coinBonus} Coins`, window.innerWidth / 2, window.innerHeight * 0.45, "#7C3AED");
+    } else {
+      notify(`Signal Streak ${roundsCleared} completed!`, "info");
+    }
+    scheduleTimer(() => void triggerFrequentInterstitial(), 500);
+  };
+  const handlePressSimonPad = (padId) => {
+    if (simonPhase !== "input") return;
+    setSimonActivePad(padId);
+    soundManager.playTone(SIMON_PADS[padId].freq, 170, state.settings.soundFx);
+    scheduleTimer(() => setSimonActivePad(null), 180);
+    const expected = simonSequence[simonPlayerIdx];
+    if (padId !== expected) {
+      soundManager.playSound("error", state.settings.soundFx);
+      const cleared = Math.max(0, simonSequence.length - 1);
+      setSimonBestRound((prev) => Math.max(prev, cleared));
+      setSimonPhase("failed");
+      if (cleared > 0) {
+        claimSimonReward(cleared);
+      } else {
+        notify("Signal mismatch! Watch the pattern and try again.", "error");
+      }
+      return;
+    }
+    const nextIdx = simonPlayerIdx + 1;
+    if (nextIdx >= simonSequence.length) {
+      const cleared = simonSequence.length;
+      setSimonBestRound((prev) => Math.max(prev, cleared));
+      const nextSeq = [...simonSequence, Math.floor(Math.random() * 4)];
+      setSimonSequence(nextSeq);
+      scheduleTimer(() => {
+        playSimonSequence(nextSeq);
+      }, 420);
+    } else {
+      setSimonPlayerIdx(nextIdx);
+    }
+  };
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-3.5 max-w-md mx-auto p-3 select-none text-slate-900 pb-14", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-gradient-to-r from-amber-50 via-white to-rose-50 border border-amber-300 rounded-2xl p-4 shadow-sm flex flex-col gap-3", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center justify-between gap-2", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("h2", { className: "text-base font-extrabold text-slate-900 flex items-center gap-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Dices, { className: "w-4 h-4 text-rose-600" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Factory Arcade & Casino" })
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Gamepad2, { className: "w-4 h-4 text-rose-600" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Entertainment & Recreation" })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-600 mt-0.5", children: "Spend earned Coins on Wheel, Slots, Scratch Cards, Dice & Safes!" })
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-600 mt-0.5", children: "Play Prize Wheel, Slots, Scratch Cards, Dice, Safes & free recreation mini-games!" })
       ] }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-3 gap-2 text-center tabular-nums", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-white border border-amber-200 rounded-xl p-2", children: [
@@ -22769,7 +23132,7 @@ const ArcadeView = ({
           children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-1", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-[11px] font-extrabold text-slate-900 flex items-center gap-1.5 tabular-nums", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Casino Spins Left:" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Wheel & Slot Spins:" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: nonAdSpinsLeft > 0 ? "text-emerald-700" : "text-rose-700", children: [
                   nonAdSpinsLeft,
                   " / 3"
@@ -22815,21 +23178,29 @@ const ArcadeView = ({
         ]
       }
     ),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-5 gap-1 bg-white p-1 rounded-xl border border-slate-200 shadow-sm", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-4 gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm", children: [
       { id: "wheel", label: hasFreeDailySpin && nonAdSpinsLeft > 0 ? "Wheel!" : "Wheel" },
       { id: "slots", label: "Slots" },
       { id: "scratch", label: "Scratch" },
       { id: "dice", label: "Dice" },
-      { id: "safes", label: "Safes" }
+      { id: "safes", label: "Safes" },
+      { id: "memory", label: "Memory" },
+      { id: "reflex", label: "Reflex" },
+      { id: "simon", label: "Pattern" }
     ].map((tab) => /* @__PURE__ */ jsxRuntimeExports.jsx(
       "button",
       {
         onClick: () => {
           soundManager.playSound("click", state.settings.soundFx);
+          if (tab.id !== "reflex" && reflexActive) {
+            stopReflexTimers();
+            setReflexActive(false);
+            setReflexCell(null);
+          }
           setGameTab(tab.id);
           void triggerFrequentInterstitial();
         },
-        className: `py-2 px-1 rounded-lg text-[11px] font-bold transition cursor-pointer whitespace-nowrap truncate ${gameTab === tab.id ? "bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow-sm" : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"}`,
+        className: `py-2 px-1 rounded-xl text-[11px] font-bold transition cursor-pointer whitespace-nowrap truncate ${gameTab === tab.id ? "bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow-sm" : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"}`,
         children: tab.label
       },
       tab.id
@@ -22837,7 +23208,7 @@ const ArcadeView = ({
     gameTab === "wheel" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-white border border-amber-200 rounded-3xl p-4 shadow-sm flex flex-col items-center gap-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-center", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "text-sm font-extrabold text-slate-900", children: "Lucky Draw Prize Wheel" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-slate-500", children: "Uses 1 Casino Spin (limit 3 without ads) · Watch Ad anytime for +1 Spin" })
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-slate-500", children: "Uses 1 Spin (limit 3 without ads) · Watch Ad anytime for +1 Spin" })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative w-64 h-64 flex items-center justify-center", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "absolute -top-2 z-20 w-0 h-0 border-l-[12px] border-l-transparent border-r-[12px] border-r-transparent border-t-[20px] border-t-rose-600 drop-shadow-md" }),
@@ -22951,7 +23322,7 @@ const ArcadeView = ({
     gameTab === "slots" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-white border border-indigo-200 rounded-3xl p-4 shadow-sm flex flex-col gap-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center justify-between", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "text-sm font-extrabold text-slate-900", children: "Factory Jackpot Slots" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-slate-500", children: "Uses 1 Casino Spin · Triple 7️⃣ pays 24x + 2 Scarce Gems" })
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-slate-500", children: "Uses 1 Spin · Triple 7️⃣ pays 24x + 2 Scarce Gems" })
       ] }) }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-gradient-to-b from-slate-900 to-indigo-950 border-4 border-amber-400 rounded-2xl p-4 shadow-inner", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-3 gap-2.5", children: reels.map((symbolIdx, i) => {
@@ -23231,6 +23602,200 @@ const ArcadeView = ({
           ]
         }
       )
+    ] }),
+    gameTab === "memory" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-white border border-emerald-200 rounded-3xl p-4 shadow-sm flex flex-col gap-3.5", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("h3", { className: "text-sm font-extrabold text-slate-900 flex items-center gap-1.5", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Brain, { className: "w-4 h-4 text-emerald-600" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Factory Pairs Memory" })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-slate-500", children: "Free to play! Match all 6 pairs — solve in ≤10 moves for +180 Coins & +2⚡" })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            onClick: handleResetMemory,
+            className: "px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1 cursor-pointer shrink-0",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCw, { className: "w-3.5 h-3.5" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Reset" })
+            ]
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 tabular-nums", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-slate-700", children: [
+          "Moves: ",
+          /* @__PURE__ */ jsxRuntimeExports.jsx("strong", { className: "text-slate-900", children: memoryMoves })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-emerald-700", children: [
+          "Best: ",
+          /* @__PURE__ */ jsxRuntimeExports.jsx("strong", { children: memoryBestMoves !== null ? `${memoryBestMoves} moves` : "—" })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-indigo-700", children: [
+          "Rewards: ",
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("strong", { children: [
+            Math.max(0, MAX_PAID_REC_ROUNDS - recRewardsToday),
+            " left"
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-4 gap-2", children: memoryCards.map((card, idx) => {
+        const isFaceUp = card.matched || flippedIndices.includes(idx);
+        return /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => handleFlipMemoryCard(idx),
+            disabled: isFaceUp || memoryLocked,
+            className: `h-16 rounded-2xl border-2 flex items-center justify-center text-2xl transition active:scale-95 ${card.matched ? "bg-emerald-50 border-emerald-400 shadow-xs" : isFaceUp ? "bg-white border-sky-400 shadow-sm" : "bg-gradient-to-br from-indigo-500 to-sky-600 border-indigo-400 text-white cursor-pointer hover:brightness-105 shadow-sm"}`,
+            children: isFaceUp ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: card.icon }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm font-black opacity-85", children: "?" })
+          },
+          card.id
+        );
+      }) }),
+      memoryCompleted && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          onClick: handleResetMemory,
+          className: "w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm cursor-pointer active:scale-95 transition",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCw, { className: "w-4 h-4" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Play Another Round" })
+          ]
+        }
+      )
+    ] }),
+    gameTab === "reflex" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-white border border-sky-200 rounded-3xl p-4 shadow-sm flex flex-col gap-3.5", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center justify-between gap-2", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("h3", { className: "text-sm font-extrabold text-slate-900 flex items-center gap-1.5", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Timer, { className: "w-4 h-4 text-sky-600" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Reactor Reflex Challenge" })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-slate-500", children: "Free 15s speed game! Tap ⚡ (+10) & 💎 (+25), avoid 💣 (-15)." })
+      ] }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-3 gap-2 text-center text-xs font-extrabold tabular-nums", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-sky-50 border border-sky-200 rounded-xl py-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-sky-700", children: [
+            reflexScore,
+            " pts"
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[10px] text-slate-500 font-semibold", children: "Score" })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-amber-50 border border-amber-200 rounded-xl py-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-amber-700", children: [
+            reflexTimeLeft,
+            "s"
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[10px] text-slate-500 font-semibold", children: "Time Left" })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-emerald-50 border border-emerald-200 rounded-xl py-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "text-emerald-700", children: [
+            reflexBestScore,
+            " pts"
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[10px] text-slate-500 font-semibold", children: "Best" })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-3 gap-2 bg-slate-100 p-2.5 rounded-2xl border border-slate-200", children: Array.from({ length: 9 }).map((_, idx) => {
+        const target = reflexCell && reflexCell.idx === idx ? reflexCell : null;
+        return /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => handleTapReflexCell(idx),
+            disabled: !reflexActive,
+            className: `h-20 rounded-2xl border-2 flex flex-col items-center justify-center transition active:scale-95 ${(target == null ? void 0 : target.kind) === "gem" ? "bg-cyan-100 border-cyan-400 shadow-md cursor-pointer" : (target == null ? void 0 : target.kind) === "fault" ? "bg-rose-100 border-rose-400 shadow-md cursor-pointer" : (target == null ? void 0 : target.kind) === "spark" ? "bg-amber-100 border-amber-400 shadow-md cursor-pointer" : "bg-white border-slate-200"}`,
+            children: target ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-2xl leading-none", children: target.kind === "gem" ? "💎" : target.kind === "fault" ? "💣" : "⚡" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[10px] font-black mt-1 text-slate-800", children: target.kind === "gem" ? "+25" : target.kind === "fault" ? "-15" : "+10" })
+            ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "w-3 h-3 rounded-full bg-slate-200" })
+          },
+          idx
+        );
+      }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: handleStartReflex,
+          disabled: reflexActive,
+          className: "w-full py-3 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm cursor-pointer active:scale-95 transition disabled:opacity-60",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Zap, { className: "w-4 h-4" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: reflexActive ? `Active Shift (${reflexTimeLeft}s)...` : "Start 15s Reflex Shift (Free)" })
+          ]
+        }
+      )
+    ] }),
+    gameTab === "simon" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-white border border-violet-200 rounded-3xl p-4 shadow-sm flex flex-col gap-3.5", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center justify-between gap-2", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("h3", { className: "text-sm font-extrabold text-slate-900 flex items-center gap-1.5", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Radio, { className: "w-4 h-4 text-violet-600" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Signal Sequence Pattern" })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-slate-500", children: "Free memory sequence! Repeat the glowing chime pattern — Round 7+ pays 420 Coins & +1💎" })
+      ] }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-3 gap-2 text-center text-xs font-extrabold tabular-nums", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-violet-50 border border-violet-200 rounded-xl py-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-violet-700", children: simonSequence.length > 0 ? simonSequence.length : 0 }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[10px] text-slate-500 font-semibold", children: "Round" })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-slate-50 border border-slate-200 rounded-xl py-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-slate-800", children: simonPhase === "showing" ? "Watch!" : simonPhase === "input" ? `Tap (${simonPlayerIdx}/${simonSequence.length})` : simonPhase === "failed" ? "Ended" : "Ready" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[10px] text-slate-500 font-semibold", children: "Status" })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-emerald-50 border border-emerald-200 rounded-xl py-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-emerald-700", children: simonBestRound }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "text-[10px] text-slate-500 font-semibold", children: "Best Round" })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-2 gap-3 bg-slate-900/5 p-3 rounded-2xl border border-slate-200", children: SIMON_PADS.map((pad) => {
+        const isLit = simonActivePad === pad.id;
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => handlePressSimonPad(pad.id),
+            disabled: simonPhase !== "input",
+            className: `h-24 rounded-2xl border-2 flex flex-col items-center justify-center gap-1 transition-all duration-150 ${isLit ? pad.lit : pad.idle} ${simonPhase === "input" ? "cursor-pointer active:scale-95" : "opacity-90"}`,
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-3xl leading-none", children: pad.icon }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-extrabold", children: pad.label })
+            ]
+          },
+          pad.id
+        );
+      }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: handleStartSimon,
+            disabled: simonPhase === "showing",
+            className: "flex-1 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm cursor-pointer active:scale-95 transition disabled:opacity-60",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCw, { className: "w-4 h-4" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: simonPhase === "showing" ? "Memorize Pattern..." : simonPhase === "input" ? "Restart Sequence" : "Start Signal Sequence (Free)" })
+            ]
+          }
+        ),
+        simonPhase === "input" && simonSequence.length > 1 && /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              const cleared = simonSequence.length - 1;
+              setSimonPhase("idle");
+              claimSimonReward(cleared);
+            },
+            className: "px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-xs cursor-pointer active:scale-95 transition shrink-0",
+            children: "Cash Out"
+          }
+        )
+      ] })
     ] })
   ] });
 };
@@ -23397,12 +23962,12 @@ const PWAInstallButton = () => {
     showGuide && /* @__PURE__ */ jsxRuntimeExports.jsx(
       "div",
       {
-        className: "fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 animate-scaleIn",
+        className: "fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4",
         onClick: () => setShowGuide(false),
         children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
           "div",
           {
-            className: "bg-white border border-sky-200 rounded-3xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-3 relative text-slate-900",
+            className: "bg-white border border-sky-200 rounded-3xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-3 relative text-slate-900 animate-scaleIn",
             onClick: (e) => e.stopPropagation(),
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -23854,12 +24419,12 @@ const SettingsView = ({ state, onUpdateState, onResetGame, onBack }) => {
     showPrivacyModal && /* @__PURE__ */ jsxRuntimeExports.jsx(
       "div",
       {
-        className: "fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 animate-scaleIn",
+        className: "fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4",
         onClick: () => setShowPrivacyModal(false),
         children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
           "div",
           {
-            className: "bg-white border border-indigo-200 rounded-3xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-3 relative text-slate-900 max-h-[85vh] overflow-y-auto no-scrollbar",
+            className: "bg-white border border-indigo-200 rounded-3xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-3 relative text-slate-900 max-h-[85vh] overflow-y-auto no-scrollbar animate-scaleIn",
             onClick: (e) => e.stopPropagation(),
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -23981,6 +24546,7 @@ const AdModal = ({ rewardType, adDetail, onComplete, onClose }) => {
   const [hasClaimed, setHasClaimed] = reactExports.useState(false);
   const [nativeStatus, setNativeStatus] = reactExports.useState("loading");
   const [nativeErrorMsg, setNativeErrorMsg] = reactExports.useState("");
+  const [showSlowLoadBanner, setShowSlowLoadBanner] = reactExports.useState(false);
   const onCompleteRef = reactExports.useRef(onComplete);
   const onCloseRef = reactExports.useRef(onClose);
   const dismissedRef = reactExports.useRef(false);
@@ -24011,6 +24577,7 @@ const AdModal = ({ rewardType, adDetail, onComplete, onClose }) => {
     if (dismissedRef.current) return;
     setNativeStatus("loading");
     setNativeErrorMsg("");
+    setShowSlowLoadBanner(false);
     if (rewardType === "interstitial") {
       if (!isInterstitialReady()) {
         onCompleteRef.current();
@@ -24022,16 +24589,29 @@ const AdModal = ({ rewardType, adDetail, onComplete, onClose }) => {
       }
       return;
     }
-    const result = await showNativeRewardedAd();
-    if (dismissedRef.current) return;
-    if (result.completed) {
-      onCompleteRef.current();
-      return;
+    const wasReady = isRewardedReady();
+    const slowTimer = !wasReady ? setTimeout(() => {
+      if (!dismissedRef.current) {
+        setShowSlowLoadBanner(true);
+      }
+    }, 650) : null;
+    try {
+      const result = await showNativeRewardedAd();
+      if (dismissedRef.current) return;
+      if (result.completed) {
+        onCompleteRef.current();
+        return;
+      }
+      setNativeStatus(result.cancelled ? "cancelled" : "error");
+      setNativeErrorMsg(
+        result.error || "Ad could not be loaded right now. Please try again."
+      );
+    } finally {
+      if (slowTimer) clearTimeout(slowTimer);
+      if (!dismissedRef.current) {
+        setShowSlowLoadBanner(false);
+      }
     }
-    setNativeStatus(result.cancelled ? "cancelled" : "error");
-    setNativeErrorMsg(
-      result.error || "Ad could not be loaded right now. Please try again."
-    );
   }, [rewardType]);
   reactExports.useEffect(() => {
     if (!nativeMode) return;
@@ -24058,6 +24638,24 @@ const AdModal = ({ rewardType, adDetail, onComplete, onClose }) => {
     if (isInterstitial) {
       return null;
     }
+    if (nativeStatus === "loading") {
+      if (!showSlowLoadBanner) {
+        return null;
+      }
+      return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "fixed inset-x-0 bottom-20 z-50 flex justify-center px-4 pointer-events-none select-none", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "pointer-events-auto bg-slate-900/90 text-white border border-slate-700 rounded-full px-4 py-2 shadow-xl flex items-center gap-3 text-xs font-bold", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "w-4 h-4 animate-spin text-sky-400 shrink-0" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Loading ad..." }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: handleDismiss,
+            className: "text-slate-300 hover:text-white underline cursor-pointer",
+            children: "Cancel"
+          }
+        )
+      ] }) });
+    }
     return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 select-none", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "bg-white border border-indigo-200 rounded-2xl p-6 max-w-sm w-full text-slate-900 text-center shadow-2xl flex flex-col items-center gap-4 animate-scaleIn relative", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         "button",
@@ -24072,47 +24670,31 @@ const AdModal = ({ rewardType, adDetail, onComplete, onClose }) => {
         /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldCheck, { className: "w-3.5 h-3.5 text-emerald-600" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Google AdMob" })
       ] }),
-      nativeStatus === "loading" ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-14 h-14 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600", children: /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "w-7 h-7 animate-spin" }) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "text-base font-extrabold text-slate-900", children: "Loading Rewarded Ad..." }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-600 mt-1", children: "Connecting to AdMob network. You can cancel anytime." })
-        ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-14 h-14 rounded-xl bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-700", children: /* @__PURE__ */ jsxRuntimeExports.jsx(CirclePlay, { className: "w-7 h-7" }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "text-base font-extrabold text-slate-900", children: nativeStatus === "cancelled" ? "Reward Not Claimed" : "Ad Unavailable" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-600 mt-1", children: nativeErrorMsg })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 w-full", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           "button",
           {
             onClick: handleDismiss,
-            className: "w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer transition",
+            className: "flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs cursor-pointer transition",
             children: "Cancel"
           }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            onClick: () => void runNativeAd(),
+            className: "flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition shadow-sm",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: "w-3.5 h-3.5" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Try Again" })
+            ]
+          }
         )
-      ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-14 h-14 rounded-xl bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-700", children: /* @__PURE__ */ jsxRuntimeExports.jsx(CirclePlay, { className: "w-7 h-7" }) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "text-base font-extrabold text-slate-900", children: nativeStatus === "cancelled" ? "Reward Not Claimed" : "Ad Unavailable" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-600 mt-1", children: nativeErrorMsg })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 w-full", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "button",
-            {
-              onClick: handleDismiss,
-              className: "flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs cursor-pointer transition",
-              children: "Cancel"
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
-            {
-              onClick: () => void runNativeAd(),
-              className: "flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition shadow-sm",
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: "w-3.5 h-3.5" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "Try Again" })
-              ]
-            }
-          )
-        ] })
       ] })
     ] }) });
   }
@@ -24146,10 +24728,10 @@ const AdModal = ({ rewardType, adDetail, onComplete, onClose }) => {
             "h3",
             {
               className: `text-base font-extrabold uppercase tracking-wider ${isDoubleEarnings ? "text-amber-700" : isConsumableRefill ? "text-violet-700" : isArcade ? "text-rose-700" : "text-slate-900"}`,
-              children: isInterstitial ? "Operational Transition" : isDoubleEarnings ? "2x Revenue Sponsor Ad" : isConsumableRefill ? adDetail || "Consumable Refill Ad" : isArcade ? adDetail || (rewardType === "arcade_spins" ? "Unlock +1 Casino Spin" : "Arcade Bonus Entry") : "Sponsored Grant"
+              children: isInterstitial ? "Operational Transition" : isDoubleEarnings ? "2x Revenue Sponsor Ad" : isConsumableRefill ? adDetail || "Consumable Refill Ad" : isArcade ? adDetail || (rewardType === "arcade_spins" ? "Unlock +1 Entertainment Spin" : "Entertainment Bonus Entry") : "Sponsored Grant"
             }
           ),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-600 mt-1", children: isInterstitial ? "Brief logistics sync between contract batches." : isDoubleEarnings ? "Complete the full brief to unlock the 2x payout multiplier." : isConsumableRefill ? "Watch the short sponsor brief to refill +1 consumable charge." : isArcade ? rewardType === "arcade_spins" ? "Watch the short sponsor brief to unlock +1 Casino Spin." : "Complete the short sponsor brief to unlock your free Arcade play." : "Complete the full brief to receive your supply grant." })
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-600 mt-1", children: isInterstitial ? "Brief logistics sync between contract batches." : isDoubleEarnings ? "Complete the full brief to unlock the 2x payout multiplier." : isConsumableRefill ? "Watch the short sponsor brief to refill +1 consumable charge." : isArcade ? rewardType === "arcade_spins" ? "Watch the short sponsor brief to unlock +1 Entertainment Spin." : "Complete the short sponsor brief to unlock your free Entertainment play." : "Complete the full brief to receive your supply grant." })
         ] }),
         !isInterstitial && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "w-full bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center gap-3 text-left", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-10 h-10 rounded-lg bg-amber-100 border border-amber-200 flex items-center justify-center shrink-0", children: /* @__PURE__ */ jsxRuntimeExports.jsx(CirclePlay, { className: "w-5 h-5 text-amber-600" }) }),
@@ -24245,7 +24827,7 @@ function App() {
     }
     void initAdMob();
     registerWebInterstitialHandler(() => {
-      if (!isOnlineRef.current || activeAdRef.current || offlineDataRef.current) return;
+      if (isNativeAdMob() || !isOnlineRef.current || activeAdRef.current || offlineDataRef.current) return;
       setActiveAd({ rewardType: "interstitial", onComplete: () => {
       } });
     });
@@ -24410,7 +24992,13 @@ function App() {
         {
           state: gameState,
           onUpdateState: setGameState,
-          onTriggerInterstitialAd: (onComplete) => setActiveAd({ rewardType: "interstitial", onComplete }),
+          onTriggerInterstitialAd: (onComplete) => {
+            if (isNativeAdMob()) {
+              onComplete();
+              return;
+            }
+            setActiveAd({ rewardType: "interstitial", onComplete });
+          },
           onTriggerRewardedAd: (rewardType, onComplete) => setActiveAd({ rewardType, onComplete }),
           onAddFloatingText: addFloatingText
         }

@@ -466,11 +466,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ state, onUpdateState
       {/* Privacy & Ad Policy Modal */}
       {showPrivacyModal && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 animate-scaleIn"
+          className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setShowPrivacyModal(false)}
         >
           <div
-            className="bg-white border border-indigo-200 rounded-3xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-3 relative text-slate-900 max-h-[85vh] overflow-y-auto no-scrollbar"
+            className="bg-white border border-indigo-200 rounded-3xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-3 relative text-slate-900 max-h-[85vh] overflow-y-auto no-scrollbar animate-scaleIn"
             onClick={e => e.stopPropagation()}
           >
             <button

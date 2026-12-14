@@ -23,8 +23,8 @@ export const DailyMissionsModal: React.FC<DailyMissionsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/40 backdrop-blur-sm animate-scaleIn">
-      <div className="relative w-full max-w-md max-h-[90vh] bg-[#F8FAFF] rounded-2xl shadow-2xl border border-indigo-200 flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/40 backdrop-blur-sm">
+      <div className="relative w-full max-w-md max-h-[90vh] bg-[#F8FAFF] rounded-2xl shadow-2xl border border-indigo-200 flex flex-col overflow-hidden animate-scaleIn">
         <button
           onClick={handleClose}
           className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-600 hover:text-slate-900 shadow-xs active:scale-95 transition cursor-pointer"

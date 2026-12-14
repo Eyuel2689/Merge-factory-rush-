@@ -1,5 +1,5 @@
 import React from 'react';
-import { Factory, ClipboardCheck, Cpu, Store, Dices } from 'lucide-react';
+import { Factory, ClipboardCheck, Cpu, Store, Gamepad2 } from 'lucide-react';
 
 export type TabType = 'factory' | 'orders' | 'machines' | 'shop' | 'arcade' | 'settings';
 
@@ -56,8 +56,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({
     },
     {
       id: 'arcade',
-      label: 'Casino',
-      Icon: Dices,
+      label: 'Entertainment',
+      Icon: Gamepad2,
       badge: hasFreeWheelSpin ? 1 : 0,
       activeClass: 'bg-rose-100 text-rose-900 border-rose-300 shadow-sm'
     }
@@ -80,7 +80,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               }`}
             >
               <IconComponent className="w-4 h-4 shrink-0" />
-              <span className="text-[10px] tracking-tight leading-none mt-1 font-semibold truncate max-w-full">
+              <span className="text-[9px] sm:text-[10px] tracking-tight leading-none mt-1 font-semibold truncate max-w-full">
                 {tab.label}
               </span>
 

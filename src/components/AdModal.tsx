@@ -16,6 +16,7 @@ import {
 import {
   isInterstitialReady,
   isNativeAdMob,
+  isRewardedReady,
   showNativeInterstitialAd,
   showNativeRewardedAd
 } from '../services/admob';
@@ -47,6 +48,7 @@ export const AdModal: React.FC<AdModalProps> = ({ rewardType, adDetail, onComple
   const [hasClaimed, setHasClaimed] = useState(false);
   const [nativeStatus, setNativeStatus] = useState<'loading' | 'error' | 'cancelled'>('loading');
   const [nativeErrorMsg, setNativeErrorMsg] = useState<string>('');
+  const [showSlowLoadBanner, setShowSlowLoadBanner] = useState(false);
 
   const onCompleteRef = useRef(onComplete);
   const onCloseRef = useRef(onClose);
@@ -83,6 +85,7 @@ export const AdModal: React.FC<AdModalProps> = ({ rewardType, adDetail, onComple
     if (dismissedRef.current) return;
     setNativeStatus('loading');
     setNativeErrorMsg('');
+    setShowSlowLoadBanner(false);
 
     if (rewardType === 'interstitial') {
       if (!isInterstitialReady()) {
@@ -97,18 +100,34 @@ export const AdModal: React.FC<AdModalProps> = ({ rewardType, adDetail, onComple
       return;
     }
 
-    const result = await showNativeRewardedAd();
-    if (dismissedRef.current) return;
+    const wasReady = isRewardedReady();
+    const slowTimer = !wasReady
+      ? setTimeout(() => {
+          if (!dismissedRef.current) {
+            setShowSlowLoadBanner(true);
+          }
+        }, 650)
+      : null;
 
-    if (result.completed) {
-      onCompleteRef.current();
-      return;
+    try {
+      const result = await showNativeRewardedAd();
+      if (dismissedRef.current) return;
+
+      if (result.completed) {
+        onCompleteRef.current();
+        return;
+      }
+
+      setNativeStatus(result.cancelled ? 'cancelled' : 'error');
+      setNativeErrorMsg(
+        result.error || 'Ad could not be loaded right now. Please try again.'
+      );
+    } finally {
+      if (slowTimer) clearTimeout(slowTimer);
+      if (!dismissedRef.current) {
+        setShowSlowLoadBanner(false);
+      }
     }
-
-    setNativeStatus(result.cancelled ? 'cancelled' : 'error');
-    setNativeErrorMsg(
-      result.error || 'Ad could not be loaded right now. Please try again.'
-    );
   }, [rewardType]);
 
   // Native Android AdMob path
@@ -142,9 +161,30 @@ export const AdModal: React.FC<AdModalProps> = ({ rewardType, adDetail, onComple
   const progressPct = Math.min(100, Math.round(((totalSeconds - countdown) / totalSeconds) * 100));
 
   if (nativeMode) {
-    // For native interstitials, avoid rendering a white cover box over the screen
+    // Never render a white cover box over the game while native interstitials or ready rewarded ads open
     if (isInterstitial) {
       return null;
+    }
+
+    if (nativeStatus === 'loading') {
+      if (!showSlowLoadBanner) {
+        return null;
+      }
+      return (
+        <div className="fixed inset-x-0 bottom-20 z-50 flex justify-center px-4 pointer-events-none select-none">
+          <div className="pointer-events-auto bg-slate-900/90 text-white border border-slate-700 rounded-full px-4 py-2 shadow-xl flex items-center gap-3 text-xs font-bold">
+            <Loader2 className="w-4 h-4 animate-spin text-sky-400 shrink-0" />
+            <span>Loading ad...</span>
+            <button
+              type="button"
+              onClick={handleDismiss}
+              className="text-slate-300 hover:text-white underline cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      );
     }
 
     return (
@@ -163,54 +203,30 @@ export const AdModal: React.FC<AdModalProps> = ({ rewardType, adDetail, onComple
             <span>Google AdMob</span>
           </div>
 
-          {nativeStatus === 'loading' ? (
-            <>
-              <div className="w-14 h-14 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center text-sky-600">
-                <Loader2 className="w-7 h-7 animate-spin" />
-              </div>
-              <div>
-                <h3 className="text-base font-extrabold text-slate-900">
-                  Loading Rewarded Ad...
-                </h3>
-                <p className="text-xs text-slate-600 mt-1">
-                  Connecting to AdMob network. You can cancel anytime.
-                </p>
-              </div>
-              <button
-                onClick={handleDismiss}
-                className="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer transition"
-              >
-                Cancel
-              </button>
-            </>
-          ) : (
-            <>
-              <div className="w-14 h-14 rounded-xl bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-700">
-                <PlayCircle className="w-7 h-7" />
-              </div>
-              <div>
-                <h3 className="text-base font-extrabold text-slate-900">
-                  {nativeStatus === 'cancelled' ? 'Reward Not Claimed' : 'Ad Unavailable'}
-                </h3>
-                <p className="text-xs text-slate-600 mt-1">{nativeErrorMsg}</p>
-              </div>
-              <div className="flex items-center gap-2 w-full">
-                <button
-                  onClick={handleDismiss}
-                  className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs cursor-pointer transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => void runNativeAd()}
-                  className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition shadow-sm"
-                >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Try Again</span>
-                </button>
-              </div>
-            </>
-          )}
+          <div className="w-14 h-14 rounded-xl bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-700">
+            <PlayCircle className="w-7 h-7" />
+          </div>
+          <div>
+            <h3 className="text-base font-extrabold text-slate-900">
+              {nativeStatus === 'cancelled' ? 'Reward Not Claimed' : 'Ad Unavailable'}
+            </h3>
+            <p className="text-xs text-slate-600 mt-1">{nativeErrorMsg}</p>
+          </div>
+          <div className="flex items-center gap-2 w-full">
+            <button
+              onClick={handleDismiss}
+              className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs cursor-pointer transition"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={() => void runNativeAd()}
+              className="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition shadow-sm"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Try Again</span>
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -287,7 +303,7 @@ export const AdModal: React.FC<AdModalProps> = ({ rewardType, adDetail, onComple
               : isConsumableRefill
               ? adDetail || 'Consumable Refill Ad'
               : isArcade
-              ? adDetail || (rewardType === 'arcade_spins' ? 'Unlock +1 Casino Spin' : 'Arcade Bonus Entry')
+              ? adDetail || (rewardType === 'arcade_spins' ? 'Unlock +1 Entertainment Spin' : 'Entertainment Bonus Entry')
               : 'Sponsored Grant'}
           </h3>
           <p className="text-xs text-slate-600 mt-1">
@@ -299,8 +315,8 @@ export const AdModal: React.FC<AdModalProps> = ({ rewardType, adDetail, onComple
               ? 'Watch the short sponsor brief to refill +1 consumable charge.'
               : isArcade
               ? rewardType === 'arcade_spins'
-                ? 'Watch the short sponsor brief to unlock +1 Casino Spin.'
-                : 'Complete the short sponsor brief to unlock your free Arcade play.'
+                ? 'Watch the short sponsor brief to unlock +1 Entertainment Spin.'
+                : 'Complete the short sponsor brief to unlock your free Entertainment play.'
               : 'Complete the full brief to receive your supply grant.'}
           </p>
         </div>

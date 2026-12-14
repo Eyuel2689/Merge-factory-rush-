@@ -1,4 +1,4 @@
-import { W as WebPlugin } from "./index-eDnTDEJW.js";
+import { W as WebPlugin } from "./index-BcPu34kt.js";
 class NativePurchasesWeb extends WebPlugin {
   async configure(options) {
   }

@@ -27,11 +27,11 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
     const canRefill = consumableStock < consumable.maxStock;
     return (
       <div
-        className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 select-none animate-scaleIn"
+        className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 select-none"
         onClick={onClose}
       >
         <div
-          className="bg-white border-2 border-violet-300 rounded-3xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-3.5 relative text-slate-900 max-h-[88vh] overflow-y-auto no-scrollbar"
+          className="bg-white border-2 border-violet-300 rounded-3xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-3.5 relative text-slate-900 max-h-[88vh] overflow-y-auto no-scrollbar animate-scaleIn"
           onClick={e => e.stopPropagation()}
         >
           <button
@@ -152,11 +152,11 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 select-none animate-scaleIn"
+      className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 select-none"
       onClick={onClose}
     >
       <div
-        className="bg-white border-2 border-indigo-200 rounded-3xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-3.5 relative text-slate-900 max-h-[88vh] overflow-y-auto no-scrollbar"
+        className="bg-white border-2 border-indigo-200 rounded-3xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-3.5 relative text-slate-900 max-h-[88vh] overflow-y-auto no-scrollbar animate-scaleIn"
         onClick={e => e.stopPropagation()}
       >
         <button

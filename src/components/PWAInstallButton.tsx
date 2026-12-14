@@ -37,11 +37,11 @@ export const PWAInstallButton: React.FC = () => {
 
       {showGuide && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4 animate-scaleIn"
+          className="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setShowGuide(false)}
         >
           <div
-            className="bg-white border border-sky-200 rounded-3xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-3 relative text-slate-900"
+            className="bg-white border border-sky-200 rounded-3xl p-5 max-w-sm w-full shadow-2xl flex flex-col gap-3 relative text-slate-900 animate-scaleIn"
             onClick={e => e.stopPropagation()}
           >
             <button

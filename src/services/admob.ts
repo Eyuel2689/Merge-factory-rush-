@@ -147,7 +147,7 @@ export async function preloadRewardedAd(): Promise<string | null> {
         AdMob.prepareRewardVideoAd({
           adId: ADMOB_CONFIG.rewardedAdUnitId,
           isTesting: IS_TEST_MODE,
-          immersiveMode: true
+          immersiveMode: false
         }),
         PREPARE_TIMEOUT_MS,
         'AdMob took too long to respond. Please check your connection and try again.'
@@ -181,7 +181,7 @@ export async function preloadInterstitialAd(): Promise<string | null> {
         AdMob.prepareInterstitial({
           adId: ADMOB_CONFIG.interstitialAdUnitId,
           isTesting: IS_TEST_MODE,
-          immersiveMode: true
+          immersiveMode: false
         }),
         PREPARE_TIMEOUT_MS,
         'Interstitial preload timed out'
@@ -246,7 +246,7 @@ export async function showNativeRewardedAd(): Promise<NativeAdResult> {
 
     await Promise.race([
       dismissedPromise,
-      new Promise<void>(resolve => setTimeout(resolve, 600))
+      new Promise<void>(resolve => setTimeout(resolve, 15000))
     ]);
 
     lastInterstitialShownAt = Date.now();
@@ -302,24 +302,23 @@ export async function showNativeInterstitialAd(): Promise<NativeAdResult> {
   let failedHandle: PluginListenerHandle | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
 
+  let settled = false;
+  let resolveClose: (() => void) | null = null;
   const waitForClose = new Promise<void>(resolve => {
-    let settled = false;
-    const finish = () => {
-      if (settled) return;
-      settled = true;
-      if (timer) clearTimeout(timer);
-      resolve();
-    };
-    void AdMob.addListener(InterstitialAdPluginEvents.Dismissed, finish).then(h => {
-      dismissedHandle = h;
-    });
-    void AdMob.addListener(InterstitialAdPluginEvents.FailedToShow, finish).then(h => {
-      failedHandle = h;
-    });
-    timer = setTimeout(finish, INTERSTITIAL_CLOSE_TIMEOUT_MS);
+    resolveClose = resolve;
   });
+  const finish = () => {
+    if (settled) return;
+    settled = true;
+    if (timer) clearTimeout(timer);
+    resolveClose?.();
+  };
 
   try {
+    dismissedHandle = await AdMob.addListener(InterstitialAdPluginEvents.Dismissed, finish);
+    failedHandle = await AdMob.addListener(InterstitialAdPluginEvents.FailedToShow, finish);
+    timer = setTimeout(finish, INTERSTITIAL_CLOSE_TIMEOUT_MS);
+
     await AdMob.showInterstitial({
       adId: unitIdToShow
     });
@@ -328,6 +327,7 @@ export async function showNativeInterstitialAd(): Promise<NativeAdResult> {
     scheduleInterstitialPreload(300);
     return { completed: true };
   } catch (err) {
+    finish();
     console.warn('Interstitial show skipped:', err);
     scheduleInterstitialPreload(1200);
     return { completed: true };

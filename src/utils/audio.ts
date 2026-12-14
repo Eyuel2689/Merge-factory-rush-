@@ -131,6 +131,27 @@ class SoundManager {
     }
   }
 
+  public playTone(frequency: number, durationMs = 160, soundEnabled = true) {
+    if (!soundEnabled) return;
+    try {
+      this.initContext();
+      if (!this.ctx || !this.soundGainNode) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(frequency, now);
+      gain.gain.setValueAtTime(0.24, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + durationMs / 1000);
+      osc.connect(gain);
+      gain.connect(this.soundGainNode);
+      osc.start(now);
+      osc.stop(now + durationMs / 1000);
+    } catch {
+      // Ignore tone failures
+    }
+  }
+
   public setMusicEnabled(enabled: boolean) {
     if (enabled && !this.isMusicPlaying) {
       this.shouldResumeMusic = false;
