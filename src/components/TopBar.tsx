@@ -7,6 +7,7 @@ interface TopBarProps {
   state: GameState;
   onUpdateState: (fn: (prev: GameState) => GameState) => void;
   onOpenEnergyRefill: () => void;
+  onOpenCurrencyHub?: () => void;
   onOpenSettings: () => void;
   isSettingsOpen?: boolean;
 }
@@ -15,6 +16,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   state,
   onUpdateState,
   onOpenEnergyRefill,
+  onOpenCurrencyHub,
   onOpenSettings,
   isSettingsOpen = false
 }) => {
@@ -66,7 +68,12 @@ export const TopBar: React.FC<TopBarProps> = ({
       {/* Currencies Bar */}
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         {/* Coins */}
-        <div className="flex items-center gap-1 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-xl text-amber-900 font-bold text-xs shrink-0 tabular-nums">
+        <button
+          type="button"
+          onClick={onOpenCurrencyHub}
+          className="flex items-center gap-1 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2.5 py-1.5 rounded-xl text-amber-900 font-bold text-xs active:scale-95 transition shrink-0 cursor-pointer tabular-nums"
+          title="Earn Coins via Mini-Games & Ads"
+        >
           <Coins className="w-3.5 h-3.5 text-amber-500 shrink-0" />
           <span>{state.coins.toLocaleString()}</span>
           {is2xActive && (
@@ -75,13 +82,18 @@ export const TopBar: React.FC<TopBarProps> = ({
           {isSurgeActive && (
             <span className="text-[10px] font-extrabold text-sky-600 ml-0.5">+50%</span>
           )}
-        </div>
+        </button>
 
         {/* Gems */}
-        <div className="flex items-center gap-1 bg-cyan-50 border border-cyan-200 px-2.5 py-1.5 rounded-xl text-cyan-900 font-bold text-xs shrink-0 tabular-nums">
+        <button
+          type="button"
+          onClick={onOpenCurrencyHub}
+          className="flex items-center gap-1 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 px-2.5 py-1.5 rounded-xl text-cyan-900 font-bold text-xs active:scale-95 transition shrink-0 cursor-pointer tabular-nums"
+          title="Earn Gems by watching Ads"
+        >
           <Gem className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
           <span>{state.gems.toLocaleString()}</span>
-        </div>
+        </button>
 
         {/* Energy Button */}
         <button

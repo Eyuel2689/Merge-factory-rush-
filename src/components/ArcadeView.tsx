@@ -3,6 +3,7 @@ import { GameState, ItemCategory } from '../types';
 import {
   Dices,
   Coins,
+  Gem,
   PlayCircle,
   Sparkles,
   Trophy,
@@ -1137,6 +1138,54 @@ export const ArcadeView: React.FC<ArcadeViewProps> = ({
           >
             <PlayCircle className="w-3.5 h-3.5 shrink-0" />
             <span>+1 Spin · Ad</span>
+          </button>
+        </div>
+
+        {/* Quick Watch-Ad Rewards for Coins & Scarce Gems */}
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            onClick={() =>
+              onTriggerRewardedAd(
+                'coins',
+                () => {
+                  onUpdateState(prev => ({
+                    ...prev,
+                    coins: prev.coins + 250,
+                    stats: {
+                      ...prev.stats,
+                      totalCoinsEarned: prev.stats.totalCoinsEarned + 250
+                    }
+                  }));
+                  soundManager.playSound('coin', state.settings.soundFx);
+                  notify('+250 Coins credited!', 'win');
+                  onAddFloatingText?.('+250 Coins', window.innerWidth / 2, window.innerHeight * 0.36, '#D97706');
+                },
+                'Watch Ad for +250 Coins'
+              )
+            }
+            className="py-2 px-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 font-extrabold text-[11px] flex items-center justify-center gap-1.5 shadow-xs cursor-pointer active:scale-95 transition"
+          >
+            <Coins className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+            <span>+250 Coins · Ad</span>
+          </button>
+
+          <button
+            onClick={() =>
+              onTriggerRewardedAd(
+                'gems',
+                () => {
+                  onUpdateState(prev => ({ ...prev, gems: prev.gems + 3 }));
+                  soundManager.playSound('upgrade', state.settings.soundFx);
+                  notify('+3 Scarce Gems credited!', 'win');
+                  onAddFloatingText?.('+3 Gems', window.innerWidth / 2, window.innerHeight * 0.36, '#0891B2');
+                },
+                'Watch Ad for +3 Gems'
+              )
+            }
+            className="py-2 px-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold text-[11px] flex items-center justify-center gap-1.5 shadow-xs cursor-pointer active:scale-95 transition"
+          >
+            <Gem className="w-3.5 h-3.5 shrink-0" />
+            <span>+3 Gems · Ad</span>
           </button>
         </div>
       </div>

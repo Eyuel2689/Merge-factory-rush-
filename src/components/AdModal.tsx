@@ -7,6 +7,7 @@ import {
   Lock,
   Zap,
   Coins,
+  Gem,
   Film,
   Sparkles,
   RefreshCw,
@@ -24,6 +25,7 @@ import {
 export type AdRewardType =
   | 'energy'
   | 'coins'
+  | 'gems'
   | 'double_earnings'
   | 'consumable_refill'
   | 'interstitial'
@@ -151,6 +153,7 @@ export const AdModal: React.FC<AdModalProps> = ({ rewardType, adDetail, onComple
   }, [nativeMode, countdown, hasClaimed, handleClaimReward]);
 
   const isInterstitial = rewardType === 'interstitial';
+  const isGems = rewardType === 'gems';
   const isDoubleEarnings = rewardType === 'double_earnings';
   const isConsumableRefill = rewardType === 'consumable_refill';
   const isArcade =
@@ -238,6 +241,8 @@ export const AdModal: React.FC<AdModalProps> = ({ rewardType, adDetail, onComple
         className={`bg-white border rounded-2xl p-6 max-w-sm w-full text-slate-900 text-center shadow-2xl flex flex-col items-center gap-4 animate-scaleIn relative overflow-hidden ${
           isDoubleEarnings
             ? 'border-amber-400'
+            : isGems
+            ? 'border-cyan-300'
             : isConsumableRefill
             ? 'border-violet-300'
             : isArcade
@@ -262,6 +267,8 @@ export const AdModal: React.FC<AdModalProps> = ({ rewardType, adDetail, onComple
           className={`w-14 h-14 rounded-xl flex items-center justify-center border shadow-xs ${
             isDoubleEarnings
               ? 'bg-amber-100 border-amber-300 text-amber-700 font-mono-num font-extrabold text-xl'
+              : isGems
+              ? 'bg-cyan-100 border-cyan-300 text-cyan-600'
               : isConsumableRefill
               ? 'bg-violet-100 border-violet-300 text-violet-600'
               : isArcade
@@ -273,6 +280,8 @@ export const AdModal: React.FC<AdModalProps> = ({ rewardType, adDetail, onComple
             <Zap className="w-6 h-6" />
           ) : rewardType === 'coins' ? (
             <Coins className="w-6 h-6 text-amber-500" />
+          ) : rewardType === 'gems' ? (
+            <Gem className="w-6 h-6 text-cyan-500" />
           ) : rewardType === 'double_earnings' ? (
             '2x'
           ) : rewardType === 'consumable_refill' ? (
@@ -289,6 +298,8 @@ export const AdModal: React.FC<AdModalProps> = ({ rewardType, adDetail, onComple
             className={`text-base font-extrabold uppercase tracking-wider ${
               isDoubleEarnings
                 ? 'text-amber-700'
+                : isGems
+                ? 'text-cyan-700'
                 : isConsumableRefill
                 ? 'text-violet-700'
                 : isArcade
@@ -300,17 +311,21 @@ export const AdModal: React.FC<AdModalProps> = ({ rewardType, adDetail, onComple
               ? 'Operational Transition'
               : isDoubleEarnings
               ? '2x Revenue Sponsor Ad'
+              : isGems
+              ? adDetail || 'Sponsored Gem Grant'
               : isConsumableRefill
               ? adDetail || 'Consumable Refill Ad'
               : isArcade
               ? adDetail || (rewardType === 'arcade_spins' ? 'Unlock +1 Entertainment Spin' : 'Entertainment Bonus Entry')
-              : 'Sponsored Grant'}
+              : adDetail || 'Sponsored Grant'}
           </h3>
           <p className="text-xs text-slate-600 mt-1">
             {isInterstitial
               ? 'Brief logistics sync between contract batches.'
               : isDoubleEarnings
               ? 'Complete the full brief to unlock the 2x payout multiplier.'
+              : isGems
+              ? 'Watch the short sponsor brief to earn rare Gems.'
               : isConsumableRefill
               ? 'Watch the short sponsor brief to refill +1 consumable charge.'
               : isArcade
@@ -346,6 +361,8 @@ export const AdModal: React.FC<AdModalProps> = ({ rewardType, adDetail, onComple
               className={`h-full transition-all duration-1000 ${
                 isDoubleEarnings
                   ? 'bg-amber-400'
+                  : isGems
+                  ? 'bg-cyan-500'
                   : isConsumableRefill
                   ? 'bg-violet-500'
                   : isArcade
@@ -365,6 +382,8 @@ export const AdModal: React.FC<AdModalProps> = ({ rewardType, adDetail, onComple
               ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
               : isDoubleEarnings
               ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-sm cursor-pointer'
+              : isGems
+              ? 'bg-cyan-600 hover:bg-cyan-500 text-white shadow-sm cursor-pointer'
               : isConsumableRefill
               ? 'bg-violet-600 hover:bg-violet-500 text-white shadow-sm cursor-pointer'
               : isArcade
@@ -387,6 +406,8 @@ export const AdModal: React.FC<AdModalProps> = ({ rewardType, adDetail, onComple
                     : 'Continue'
                   : isDoubleEarnings
                   ? 'Claim 2x Payout'
+                  : isGems
+                  ? 'Claim Gems'
                   : isConsumableRefill
                   ? 'Claim +1 Charge'
                   : isArcade

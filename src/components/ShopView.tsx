@@ -16,8 +16,7 @@ import {
   Package,
   ShoppingBag,
   ShieldCheck,
-  RefreshCw,
-  Loader2
+  Gamepad2
 } from 'lucide-react';
 import { soundManager } from '../utils/audio';
 import {
@@ -34,17 +33,9 @@ import { MarketplacePanel } from './MarketplacePanel';
 import { ItemDetailModal } from './ItemDetailModal';
 import { AdRewardType } from './AdModal';
 import { triggerConfetti } from '../utils/confettiSafe';
-import {
-  IAP_CATALOG,
-  IapProductCatalogItem,
-  fetchStoreProductsMap,
-  purchaseIapProduct,
-  restoreOwnedNonConsumableIds,
-  isNativeBillingPlatform
-} from '../services/iap';
+import { IAP_CATALOG, IapProductCatalogItem } from '../services/iap';
 import { IAP_SKU_CONTRACT_SEAL, IAP_SKU_GOLDEN_TURBINE, MAX_ENERGY_CAP } from '../utils/economy';
 import { triggerFrequentInterstitial } from '../services/admob';
-import type { Product } from '@capgo/native-purchases';
 
 export type MarketSubTab = 'marketplace' | 'consumables' | 'premium' | 'currency' | 'daily';
 
@@ -54,6 +45,7 @@ interface ShopViewProps {
   onTriggerRewardedAd: (rewardType: AdRewardType, onComplete: () => void, adDetail?: string) => void;
   onAddFloatingText?: (text: string, x: number, y: number, color?: string) => void;
   onGoToWorkshop?: () => void;
+  onGoToEntertainment?: () => void;
   initialSubTab?: MarketSubTab;
 }
 
@@ -72,31 +64,17 @@ export const ShopView: React.FC<ShopViewProps> = ({
   onTriggerRewardedAd,
   onAddFloatingText,
   onGoToWorkshop,
+  onGoToEntertainment,
   initialSubTab = 'marketplace'
 }) => {
   const [activeTab, setActiveTab] = useState<MarketSubTab>(initialSubTab);
   const [feedbackMsg, setFeedbackMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [rewardModal, setRewardModal] = useState<RewardModalData | null>(null);
   const [inspectedConsumable, setInspectedConsumable] = useState<ConsumableDef | null>(null);
-  const [storeProducts, setStoreProducts] = useState<Record<string, Product>>({});
-  const [purchasingSku, setPurchasingSku] = useState<string | null>(null);
-  const [isRestoring, setIsRestoring] = useState<boolean>(false);
-
-  const isNative = isNativeBillingPlatform();
 
   useEffect(() => {
     setActiveTab(initialSubTab);
   }, [initialSubTab]);
-
-  useEffect(() => {
-    let active = true;
-    void fetchStoreProductsMap().then(map => {
-      if (active) setStoreProducts(map);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const [dailyGiftClaimed, setDailyGiftClaimed] = useState<boolean>(() => {
     try {
@@ -140,20 +118,55 @@ export const ShopView: React.FC<ShopViewProps> = ({
     setRewardModal(data);
   };
 
-  // Grant rewards after verified Google Play IAP completion
-  const grantIapEntitlement = (item: IapProductCatalogItem) => {
-    const categories: ItemCategory[] = ['wood', 'metal', 'tech', 'gem'];
+  // Purchase VIP item / bundle / charter using in-game Coins or Gems
+  const handleBuyCatalogItem = (item: IapProductCatalogItem, currency: 'coins' | 'gems') => {
+    if (currency === 'gems' && !item.gemPrice) return;
+    const owned = (state.ownedIapIds || []).includes(item.productId);
+    if (item.kind === 'non_consumable' && owned) {
+      notify(`${item.title} is already permanently active on your workshop.`, 'success');
+      return;
+    }
+
+    const cost = currency === 'coins' ? item.coinPrice : item.gemPrice!;
+    const balance = currency === 'coins' ? state.coins : state.gems;
+    if (balance < cost) {
+      soundManager.playSound('error', state.settings.soundFx);
+      notify(
+        currency === 'coins'
+          ? `Needs ${cost.toLocaleString()} Coins. Earn Coins in Entertainment mini-games or watch an Ad!`
+          : `Needs ${cost} Gems. Earn Gems anytime by watching Ads!`,
+        'error'
+      );
+      return;
+    }
+
     const crateRange = item.reward.crateTierRange;
+    if (crateRange) {
+      const freeGrid = state.board.some(c => c.item === null);
+      const freeVault = state.inventory.length < state.maxInventoryCapacity;
+      if (!freeGrid && !freeVault) {
+        soundManager.playSound('error', state.settings.soundFx);
+        notify('Workshop Grid and Asset Vault are full. Make 1 slot free before opening this crate.', 'error');
+        return;
+      }
+    }
+
+    const categories: ItemCategory[] = ['wood', 'metal', 'tech', 'gem'];
     const rolledCat = categories[Math.floor(Math.random() * categories.length)];
     const rolledTier = crateRange
       ? crateRange[0] + Math.floor(Math.random() * (crateRange[1] - crateRange[0] + 1))
       : 5;
 
     onUpdateState(prev => {
+      const curBalance = currency === 'coins' ? prev.coins : prev.gems;
+      if (curBalance < cost) return prev;
+      const prevOwned = prev.ownedIapIds || [];
+      const alreadyOwned = prevOwned.includes(item.productId);
+      if (item.kind === 'non_consumable' && alreadyOwned) return prev;
+
       const nextConsumables = { ...prev.consumables };
       if (item.reward.consumablesEach) {
         CONSUMABLE_LIST.forEach(c => {
-          // Mega bundles can overflow normal stock up to maxStock + 3 so IAP bundles feel truly generous
           nextConsumables[c.id] = Math.min(c.maxStock + 3, (nextConsumables[c.id] || 0) + item.reward.consumablesEach!);
         });
       }
@@ -169,20 +182,20 @@ export const ShopView: React.FC<ShopViewProps> = ({
       const nextInv = [...prev.inventory];
       if (crateRange) {
         const newItem = {
-          id: `iap_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          id: `vip_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           tier: rolledTier,
           category: rolledCat
         };
         const emptyIdx = nextBoard.findIndex(c => c.item === null);
         if (emptyIdx !== -1) {
           nextBoard[emptyIdx] = { ...nextBoard[emptyIdx], item: newItem };
-        } else {
+        } else if (nextInv.length < prev.maxInventoryCapacity) {
           nextInv.push(newItem);
+        } else {
+          return prev;
         }
       }
 
-      const prevOwned = prev.ownedIapIds || [];
-      const alreadyOwned = prevOwned.includes(item.productId);
       const nextOwned =
         item.kind === 'non_consumable' && !alreadyOwned
           ? [...prevOwned, item.productId]
@@ -198,9 +211,13 @@ export const ShopView: React.FC<ShopViewProps> = ({
         prev.energy + (item.reward.energy || 0) + turbineRefill
       );
 
+      const nextCoins = currency === 'coins' ? prev.coins - cost : prev.coins;
+      const nextGems = (currency === 'gems' ? prev.gems - cost : prev.gems) + (item.reward.gems || 0);
+
       return {
         ...prev,
-        gems: prev.gems + (item.reward.gems || 0),
+        coins: nextCoins,
+        gems: nextGems,
         maxEnergy: MAX_ENERGY_CAP,
         energy: nextEnergy,
         maxInventoryCapacity: prev.maxInventoryCapacity + addVaultSlots,
@@ -226,60 +243,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
         ? `Delivered T${rolledTier} ${getItemDef(rolledCat, rolledTier).name}`
         : item.badge
     });
-  };
-
-  const handlePurchaseIap = async (item: IapProductCatalogItem) => {
-    const owned = (state.ownedIapIds || []).includes(item.productId);
-    if (item.kind === 'non_consumable' && owned) {
-      notify(`${item.title} is already permanently active on your workshop.`, 'success');
-      return;
-    }
-
-    if (purchasingSku) return;
-    setPurchasingSku(item.productId);
-
-    const storeProd = storeProducts[item.productId];
-    const result = await purchaseIapProduct(item, storeProd?.offerToken);
-    setPurchasingSku(null);
-
-    if (result.ok) {
-      grantIapEntitlement(item);
-    } else {
-      soundManager.playSound('error', state.settings.soundFx);
-      notify(result.message, 'error');
-    }
-  };
-
-  const handleRestorePurchases = async () => {
-    if (isRestoring) return;
-    setIsRestoring(true);
-    const res = await restoreOwnedNonConsumableIds();
-    setIsRestoring(false);
-
-    if (!res.ok) {
-      soundManager.playSound('error', state.settings.soundFx);
-      notify(res.message, 'error');
-      return;
-    }
-
-    if (res.ownedIds.length > 0) {
-      onUpdateState(prev => {
-        const curOwned = prev.ownedIapIds || [];
-        const newlyRestored = res.ownedIds.filter(id => !curOwned.includes(id));
-        if (newlyRestored.length === 0) return prev;
-        const addVault = newlyRestored.includes(IAP_SKU_CONTRACT_SEAL) ? 8 : 0;
-        return {
-          ...prev,
-          ownedIapIds: Array.from(new Set([...curOwned, ...newlyRestored])),
-          maxEnergy: MAX_ENERGY_CAP,
-          energy: Math.min(MAX_ENERGY_CAP, prev.energy),
-          maxInventoryCapacity: prev.maxInventoryCapacity + addVault
-        };
-      });
-      soundManager.playSound('upgrade', state.settings.soundFx);
-    }
-
-    notify(res.message, 'success');
+    setTimeout(() => void triggerFrequentInterstitial(), 350);
   };
 
   const handleUseConsumable = (id: ConsumableId) => {
@@ -366,7 +330,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
     );
   };
 
-  const handleBuyPremiumPerk = (perk: PremiumPerkDef) => {
+  const handleBuyPremiumPerk = (perk: PremiumPerkDef, currency: 'coins' | 'gems') => {
     const currentLevel = state.premiumPerks?.[perk.id] || 0;
     if (currentLevel >= perk.maxLevel) {
       notify(`${perk.name} is already at max level!`, 'error');
@@ -374,9 +338,15 @@ export const ShopView: React.FC<ShopViewProps> = ({
     }
 
     const gemCost = perk.baseGemCost + currentLevel * perk.gemStep;
-    if (state.gems < gemCost) {
+    const coinCost = perk.baseCoinCost + currentLevel * perk.coinStep;
+    if (currency === 'gems' && state.gems < gemCost) {
       soundManager.playSound('error', state.settings.soundFx);
-      notify(`Needs ${gemCost} scarce Gems for ${perk.name}. Earn Gems from Contracts/Daily or Google Play!`, 'error');
+      notify(`Needs ${gemCost} Gems for ${perk.name}. Watch Ads to earn Gems!`, 'error');
+      return;
+    }
+    if (currency === 'coins' && state.coins < coinCost) {
+      soundManager.playSound('error', state.settings.soundFx);
+      notify(`Needs ${coinCost.toLocaleString()} Coins for ${perk.name}. Play Mini-Games or watch Ads!`, 'error');
       return;
     }
 
@@ -384,7 +354,9 @@ export const ShopView: React.FC<ShopViewProps> = ({
       const curLvl = prev.premiumPerks?.[perk.id] || 0;
       if (curLvl >= perk.maxLevel) return prev;
       const gCost = perk.baseGemCost + curLvl * perk.gemStep;
-      if (prev.gems < gCost) return prev;
+      const cCost = perk.baseCoinCost + curLvl * perk.coinStep;
+      if (currency === 'gems' && prev.gems < gCost) return prev;
+      if (currency === 'coins' && prev.coins < cCost) return prev;
 
       const nextPerks = {
         ...(prev.premiumPerks || {
@@ -402,7 +374,8 @@ export const ShopView: React.FC<ShopViewProps> = ({
 
       return {
         ...prev,
-        gems: prev.gems - gCost,
+        coins: currency === 'coins' ? prev.coins - cCost : prev.coins,
+        gems: currency === 'gems' ? prev.gems - gCost : prev.gems,
         maxEnergy: MAX_ENERGY_CAP,
         energy: nextEnergy,
         maxInventoryCapacity: nextVaultCap,
@@ -414,7 +387,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
       title: `${perk.name} · Lvl ${currentLevel + 1}`,
       subtitle: `${perk.effectPerLevel} permanently unlocked!`,
       energy: perk.id === 'energyCoreUpgrades' ? 5 : undefined,
-      badgeText: `Scarce Upgrade Active`
+      badgeText: `Workshop Upgrade Active`
     });
   };
 
@@ -576,7 +549,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
             <span>Marketplace & Supply Hub</span>
           </h2>
           <p className="text-xs text-slate-600 mt-0.5">
-            Ad-powered medium boosters, Coin trade market, and scarce Google Play IAP gear.
+            Unlock all VIP gear with Coins & Gems—earn Coins via Mini-Games & Ads and Gems via Ads!
           </p>
         </div>
       </div>
@@ -603,8 +576,8 @@ export const ShopView: React.FC<ShopViewProps> = ({
         {([
           { id: 'marketplace', label: 'Trade' },
           { id: 'consumables', label: 'Boosts' },
-          { id: 'premium', label: 'Play IAP' },
-          { id: 'currency', label: 'Exchange' },
+          { id: 'premium', label: 'Premium' },
+          { id: 'currency', label: 'Coins/Ads' },
           { id: 'daily', label: dailyGiftClaimed ? 'Daily' : 'Daily!' }
         ] as const).map(tab => (
           <button
@@ -614,7 +587,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
               setActiveTab(tab.id);
               void triggerFrequentInterstitial();
             }}
-            className={`py-2 px-1 rounded-lg text-[11px] font-bold transition cursor-pointer whitespace-nowrap truncate ${
+            className={`py-2 px-1 rounded-lg text-[10px] sm:text-[11px] font-bold transition cursor-pointer whitespace-nowrap truncate ${
               activeTab === tab.id
                 ? 'bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
@@ -634,10 +607,9 @@ export const ShopView: React.FC<ShopViewProps> = ({
         />
       )}
 
-      {/* MEDIUM-VALUE CONSUMABLES TAB (AD REFILLS + COINS + IAP BUNDLE LINK) */}
+      {/* MEDIUM-VALUE CONSUMABLES TAB (AD REFILLS + COINS + BUNDLE LINK) */}
       {activeTab === 'consumables' && (
         <div className="flex flex-col gap-3">
-          {/* Promo link to Scarce IAP Mega Bundle */}
           <div className="bg-gradient-to-r from-violet-50 via-white to-amber-50 border-2 border-violet-300 rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
@@ -648,7 +620,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
                   Need Mega Booster Bundles?
                 </h3>
                 <p className="text-[11px] text-slate-600 mt-0.5">
-                  Refill single Boosters free via Ads or Coins, or get Tactical Mega Bundles in Play IAP!
+                  Refill single Boosters free via Ads or Coins, or unlock Mega Bundles in Premium with Coins & Gems!
                 </p>
               </div>
             </div>
@@ -657,7 +629,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
               onClick={() => setActiveTab('premium')}
               className="px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-xs shrink-0 cursor-pointer active:scale-95 transition shadow-sm"
             >
-              View IAP
+              Premium
             </button>
           </div>
 
@@ -755,54 +727,93 @@ export const ShopView: React.FC<ShopViewProps> = ({
         </div>
       )}
 
-      {/* GOOGLE PLAY IAP STORE & SCARCE GEM GEAR TAB */}
+      {/* PREMIUM STORE TAB (100% COINS & GEMS — EARNED VIA GAMES & ADS) */}
       {activeTab === 'premium' && (
         <div className="flex flex-col gap-4">
-          {/* Google Play Billing Header & Restore */}
-          <div className="bg-gradient-to-r from-amber-50 via-white to-violet-50 border border-amber-300 rounded-2xl p-3.5 shadow-sm flex flex-col gap-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-600 shrink-0">
-                  <Crown className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-xs font-extrabold text-slate-900">Google Play Premium Store</h3>
-                  <p className="text-[11px] text-slate-600 mt-0.5">
-                    {isNative
-                      ? 'Official Google Play Billing checkout for scarce Gems, Mega Bundles & Permanent Charters.'
-                      : 'Google Play Billing items (checkout opens inside the Android Play app).'}
-                  </p>
-                </div>
+          {/* In-Game Currency Store Header & Quick Earn Strip */}
+          <div className="bg-gradient-to-r from-amber-50 via-white to-cyan-50 border border-amber-300 rounded-2xl p-3.5 shadow-sm flex flex-col gap-2.5">
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-300 flex items-center justify-center text-amber-600 shrink-0">
+                <Crown className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-xs font-extrabold text-slate-900">VIP Bundles & Charters Store</h3>
+                <p className="text-[11px] text-slate-600 mt-0.5">
+                  Every item unlocks with game Coins & Gems! Earn Coins from Mini-Games & Ads, and Gems from Ads.
+                </p>
               </div>
             </div>
 
-            <button
-              onClick={() => void handleRestorePurchases()}
-              disabled={isRestoring}
-              className="w-full py-2 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition"
-            >
-              {isRestoring ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <RefreshCw className="w-3.5 h-3.5 text-indigo-600" />
-              )}
-              <span>{isRestoring ? 'Checking Google Play...' : 'Restore Google Play Purchases'}</span>
-            </button>
+            <div className="grid grid-cols-3 gap-1.5">
+              <button
+                onClick={() =>
+                  onTriggerRewardedAd(
+                    'gems',
+                    () => {
+                      onUpdateState(prev => ({ ...prev, gems: prev.gems + 3 }));
+                      soundManager.playSound('upgrade', state.settings.soundFx);
+                      notify('+3 Scarce Gems credited!', 'success');
+                      onAddFloatingText?.('+3 Gems', window.innerWidth / 2, window.innerHeight / 2, '#0891B2');
+                    },
+                    'Watch Ad for +3 Gems'
+                  )
+                }
+                className="py-2 px-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-extrabold text-[11px] flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition shadow-xs"
+              >
+                <Gem className="w-3.5 h-3.5 shrink-0" />
+                <span>+3 · Ad</span>
+              </button>
+
+              <button
+                onClick={() =>
+                  onTriggerRewardedAd(
+                    'coins',
+                    () => {
+                      onUpdateState(prev => ({
+                        ...prev,
+                        coins: prev.coins + 250,
+                        stats: { ...prev.stats, totalCoinsEarned: prev.stats.totalCoinsEarned + 250 }
+                      }));
+                      soundManager.playSound('coin', state.settings.soundFx);
+                      notify('+250 Coins credited!', 'success');
+                      onAddFloatingText?.('+250 Coins', window.innerWidth / 2, window.innerHeight / 2, '#D97706');
+                    },
+                    'Watch Ad for +250 Coins'
+                  )
+                }
+                className="py-2 px-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px] flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition shadow-xs"
+              >
+                <Coins className="w-3.5 h-3.5 shrink-0" />
+                <span>+250 · Ad</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  soundManager.playSound('click', state.settings.soundFx);
+                  if (onGoToEntertainment) {
+                    onGoToEntertainment();
+                  } else {
+                    setActiveTab('currency');
+                  }
+                }}
+                className="py-2 px-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-[11px] flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition shadow-xs"
+              >
+                <Gamepad2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Games</span>
+              </button>
+            </div>
           </div>
 
-          {/* Google Play IAP Catalog */}
+          {/* VIP Catalog (Purchased with Coins & Gems) */}
           <div className="flex flex-col gap-2.5">
             <span className="text-xs font-extrabold text-slate-800 px-1 flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Scarce Bundles, Gems & Charters (IAP)
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> VIP Bundles, Gem Pouches & Charters
             </span>
 
             {IAP_CATALOG.map(item => {
-              const storeProd = storeProducts[item.productId];
-              const priceLabel = storeProd?.priceString || item.fallbackPrice;
               const isOwned =
                 item.kind === 'non_consumable' &&
                 (state.ownedIapIds || []).includes(item.productId);
-              const isBusy = purchasingSku === item.productId;
 
               return (
                 <div
@@ -841,34 +852,42 @@ export const ShopView: React.FC<ShopViewProps> = ({
                       <span>Charter Active Permanently</span>
                     </div>
                   ) : (
-                    <button
-                      onClick={() => void handlePurchaseIap(item)}
-                      disabled={isBusy}
-                      className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-extrabold text-xs flex items-center justify-between shadow-sm cursor-pointer active:scale-95 transition disabled:opacity-60"
-                    >
-                      <span className="text-[10px] font-semibold opacity-90 truncate max-w-[65%]">
-                        Google Play · {item.productId.split('.').pop()}
-                      </span>
-                      <span className="bg-white/20 px-2.5 py-1 rounded-lg font-extrabold tabular-nums">
-                        {isBusy ? 'Processing...' : priceLabel}
-                      </span>
-                    </button>
+                    <div className={`grid ${item.gemPrice ? 'grid-cols-2' : 'grid-cols-1'} gap-2`}>
+                      <button
+                        onClick={() => handleBuyCatalogItem(item, 'coins')}
+                        className="py-2.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition tabular-nums shadow-sm"
+                      >
+                        <Coins className="w-3.5 h-3.5 shrink-0" />
+                        <span>{item.coinPrice.toLocaleString()} Coins</span>
+                      </button>
+
+                      {item.gemPrice && (
+                        <button
+                          onClick={() => handleBuyCatalogItem(item, 'gems')}
+                          className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-400 hover:to-sky-500 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition tabular-nums shadow-sm"
+                        >
+                          <Gem className="w-3.5 h-3.5 shrink-0" />
+                          <span>{item.gemPrice} Gems</span>
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
               );
             })}
           </div>
 
-          {/* Scarce Gem-Only Workshop Upgrades */}
+          {/* Permanent Workshop Upgrades (Coins OR Gems) */}
           <div className="flex flex-col gap-2.5 pt-1">
             <span className="text-xs font-extrabold text-slate-800 px-1 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-cyan-600" /> Scarce Gem Workshop Upgrades
+              <Sparkles className="w-3.5 h-3.5 text-cyan-600" /> Permanent Workshop Upgrades
             </span>
 
             {PREMIUM_PERK_DEFS.map(perk => {
               const currentLevel = state.premiumPerks?.[perk.id] || 0;
               const isMax = currentLevel >= perk.maxLevel;
               const gemCost = perk.baseGemCost + currentLevel * perk.gemStep;
+              const coinCost = perk.baseCoinCost + currentLevel * perk.coinStep;
 
               return (
                 <div
@@ -901,23 +920,33 @@ export const ShopView: React.FC<ShopViewProps> = ({
                       Max Level Reached
                     </div>
                   ) : (
-                    <button
-                      onClick={() => handleBuyPremiumPerk(perk)}
-                      className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-400 hover:to-sky-500 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition tabular-nums shadow-sm"
-                    >
-                      <Gem className="w-3.5 h-3.5" />
-                      <span>Upgrade · {gemCost} Scarce Gems</span>
-                    </button>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        onClick={() => handleBuyPremiumPerk(perk, 'coins')}
+                        className="py-2.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition tabular-nums shadow-sm"
+                      >
+                        <Coins className="w-3.5 h-3.5" />
+                        <span>{coinCost.toLocaleString()} Coins</span>
+                      </button>
+
+                      <button
+                        onClick={() => handleBuyPremiumPerk(perk, 'gems')}
+                        className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-400 hover:to-sky-500 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition tabular-nums shadow-sm"
+                      >
+                        <Gem className="w-3.5 h-3.5" />
+                        <span>{gemCost} Gems</span>
+                      </button>
+                    </div>
                   )}
                 </div>
               );
             })}
           </div>
 
-          {/* Supply Crates (Artisan accepts Coins or Gems; Executive & Sovereign are scarce Gem Crates) */}
+          {/* Supply Crates (All accept Coins or Gems) */}
           <div className="flex flex-col gap-2.5">
             <span className="text-xs font-extrabold text-slate-800 px-1 flex items-center gap-1.5">
-              <Package className="w-3.5 h-3.5 text-violet-600" /> Scarce Supply Crates
+              <Package className="w-3.5 h-3.5 text-violet-600" /> Engineering Supply Crates
             </span>
 
             {PREMIUM_CRATE_DEFS.map(crate => (
@@ -954,7 +983,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
                     className="py-2.5 px-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition tabular-nums shadow-sm"
                   >
                     <Gem className="w-3.5 h-3.5" />
-                    <span>{crate.gemPrice} Scarce Gems</span>
+                    <span>{crate.gemPrice} Gems</span>
                   </button>
                 </div>
               </div>
@@ -963,13 +992,148 @@ export const ShopView: React.FC<ShopViewProps> = ({
         </div>
       )}
 
-      {/* EXCHANGE & SPONSORED BOOSTS TAB */}
+      {/* COINS & GEMS VIA GAMES, ADS & EXCHANGE TAB */}
       {activeTab === 'currency' && (
         <div className="flex flex-col gap-4">
+          {/* Earn Coins via Mini-Games */}
+          <div className="bg-gradient-to-r from-rose-50 via-white to-amber-50 border-2 border-rose-200 rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 to-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+                <Gamepad2 className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-xs font-extrabold text-slate-900">Earn Coins Playing Mini-Games</h3>
+                <p className="text-[11px] text-slate-600 mt-0.5 leading-snug">
+                  Prize Wheel, Slots, Scratch, Dice, Safes, Memory, Reflex & Pattern pay out Coin prizes!
+                </p>
+              </div>
+            </div>
+
+            {onGoToEntertainment && (
+              <button
+                onClick={() => {
+                  soundManager.playSound('click', state.settings.soundFx);
+                  onGoToEntertainment();
+                }}
+                className="px-3 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-xs shrink-0 cursor-pointer active:scale-95 transition shadow-sm"
+              >
+                Play Now
+              </button>
+            )}
+          </div>
+
+          {/* Earn Gems by Watching Ads */}
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between px-1">
-              <span className="text-xs font-extrabold text-violet-800">Sponsored Video Boosts</span>
+              <span className="text-xs font-extrabold text-cyan-800">Earn Gems by Watching Ads</span>
+              <span className="text-[11px] text-slate-500 font-medium">Unlimited · Watch ad</span>
+            </div>
+
+            <div className="bg-white border-2 border-cyan-200 rounded-2xl p-3.5 flex items-center justify-between gap-2.5 shadow-sm">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-cyan-100 border border-cyan-300 flex items-center justify-center text-cyan-600 shrink-0">
+                  <Gem className="w-5 h-5" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-xs font-extrabold text-slate-900">+3 Scarce Gems</span>
+                  <span className="text-[11px] text-slate-600">
+                    Watch a short ad to earn Gems for VIP Charters, Upgrades & Crates
+                  </span>
+                </div>
+              </div>
+
+              <button
+                onClick={() =>
+                  onTriggerRewardedAd(
+                    'gems',
+                    () => {
+                      onUpdateState(prev => ({ ...prev, gems: prev.gems + 3 }));
+                      soundManager.playSound('upgrade', state.settings.soundFx);
+                      notify('+3 Scarce Gems credited!', 'success');
+                      onAddFloatingText?.('+3 Gems', window.innerWidth / 2, window.innerHeight / 2, '#0891B2');
+                    },
+                    'Watch Ad for +3 Gems'
+                  )
+                }
+                className="px-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition shrink-0 cursor-pointer whitespace-nowrap"
+              >
+                <PlayCircle className="w-3.5 h-3.5" />
+                <span>Watch Ad</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Earn Coin Packs & Production Boosts via Ads */}
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between px-1">
+              <span className="text-xs font-extrabold text-violet-800">Sponsored Coin Packs & Boosts</span>
               <span className="text-[11px] text-slate-500 font-medium">Watch ad to earn</span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="bg-white border border-amber-200 rounded-2xl p-3 flex flex-col justify-between gap-2.5 shadow-sm">
+                <div>
+                  <div className="text-sm font-extrabold text-amber-700 tabular-nums flex items-center gap-1.5">
+                    <Coins className="w-4 h-4 text-amber-500" />
+                    <span>+250 Coins</span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">Quick Coin Grant</div>
+                </div>
+                <button
+                  onClick={() =>
+                    onTriggerRewardedAd(
+                      'coins',
+                      () => {
+                        onUpdateState(prev => ({
+                          ...prev,
+                          coins: prev.coins + 250,
+                          stats: { ...prev.stats, totalCoinsEarned: prev.stats.totalCoinsEarned + 250 }
+                        }));
+                        soundManager.playSound('coin', state.settings.soundFx);
+                        notify('+250 Coins credited!', 'success');
+                        onAddFloatingText?.('+250 Coins', window.innerWidth / 2, window.innerHeight / 2, '#D97706');
+                      },
+                      'Watch Ad for +250 Coins'
+                    )
+                  }
+                  className="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-xl py-2 font-bold text-xs active:scale-95 transition cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
+                >
+                  <PlayCircle className="w-3.5 h-3.5" />
+                  <span>Watch Ad</span>
+                </button>
+              </div>
+
+              <div className="bg-white border border-amber-300 rounded-2xl p-3 flex flex-col justify-between gap-2.5 shadow-sm">
+                <div>
+                  <div className="text-sm font-extrabold text-amber-800 tabular-nums flex items-center gap-1.5">
+                    <Coins className="w-4 h-4 text-amber-600" />
+                    <span>+450 Coins</span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">Reserve Coin Crate</div>
+                </div>
+                <button
+                  onClick={() =>
+                    onTriggerRewardedAd(
+                      'coins',
+                      () => {
+                        onUpdateState(prev => ({
+                          ...prev,
+                          coins: prev.coins + 450,
+                          stats: { ...prev.stats, totalCoinsEarned: prev.stats.totalCoinsEarned + 450 }
+                        }));
+                        soundManager.playSound('coin', state.settings.soundFx);
+                        notify('+450 Coins credited!', 'success');
+                        onAddFloatingText?.('+450 Coins', window.innerWidth / 2, window.innerHeight / 2, '#D97706');
+                      },
+                      'Watch Ad for +450 Coins'
+                    )
+                  }
+                  className="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl py-2 font-bold text-xs active:scale-95 transition cursor-pointer flex items-center justify-center gap-1.5 shadow-xs"
+                >
+                  <PlayCircle className="w-3.5 h-3.5" />
+                  <span>Watch Ad</span>
+                </button>
+              </div>
             </div>
 
             <div className="bg-white border border-amber-200 rounded-2xl p-3 flex items-center justify-between gap-2.5 shadow-sm">
@@ -1008,10 +1172,11 @@ export const ShopView: React.FC<ShopViewProps> = ({
             </div>
           </div>
 
+          {/* Optional Gem-to-Coin Exchange */}
           <div className="flex flex-col gap-2.5">
             <div className="flex items-center justify-between px-1">
               <span className="text-xs font-extrabold text-amber-800">Gem-to-Coin Exchange</span>
-              <span className="text-[11px] text-slate-500 font-medium">Convert scarce Gems</span>
+              <span className="text-[11px] text-slate-500 font-medium">Trade earned Gems for Coins</span>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
@@ -1075,7 +1240,7 @@ export const ShopView: React.FC<ShopViewProps> = ({
             <span className="text-[11px] text-slate-500">Watch ad to claim</span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-3 gap-2">
             <button
               onClick={() =>
                 onTriggerRewardedAd('energy', () => {
@@ -1087,36 +1252,65 @@ export const ShopView: React.FC<ShopViewProps> = ({
                   onAddFloatingText?.('+12 Energy', window.innerWidth / 2, window.innerHeight / 2, '#059669');
                 })
               }
-              className="bg-white border border-emerald-200 hover:border-emerald-400 rounded-2xl p-3.5 flex flex-col items-center gap-2 active:scale-95 transition text-center cursor-pointer shadow-sm"
+              className="bg-white border border-emerald-200 hover:border-emerald-400 rounded-2xl p-3 flex flex-col items-center gap-1.5 active:scale-95 transition text-center cursor-pointer shadow-sm"
             >
-              <Zap className="w-6 h-6 text-emerald-500" />
-              <span className="text-xs font-extrabold text-slate-900">+12 Energy</span>
-              <span className="text-[11px] text-emerald-600 flex items-center gap-1 font-bold">
-                <PlayCircle className="w-3.5 h-3.5" /> Watch Ad
+              <Zap className="w-5 h-5 text-emerald-500" />
+              <span className="text-[11px] font-extrabold text-slate-900">+12 Energy</span>
+              <span className="text-[10px] text-emerald-600 flex items-center gap-1 font-bold">
+                <PlayCircle className="w-3 h-3" /> Watch Ad
               </span>
             </button>
 
             <button
               onClick={() =>
-                onTriggerRewardedAd('coins', () => {
-                  onUpdateState(prev => ({
-                    ...prev,
-                    coins: prev.coins + 180,
-                    stats: {
-                      ...prev.stats,
-                      totalCoinsEarned: prev.stats.totalCoinsEarned + 180
-                    }
-                  }));
-                  notify('+180 Coins credited.', 'success');
-                  onAddFloatingText?.('+180 Coins', window.innerWidth / 2, window.innerHeight / 2, '#D97706');
-                })
+                onTriggerRewardedAd(
+                  'coins',
+                  () => {
+                    onUpdateState(prev => ({
+                      ...prev,
+                      coins: prev.coins + 250,
+                      stats: {
+                        ...prev.stats,
+                        totalCoinsEarned: prev.stats.totalCoinsEarned + 250
+                      }
+                    }));
+                    notify('+250 Coins credited.', 'success');
+                    onAddFloatingText?.('+250 Coins', window.innerWidth / 2, window.innerHeight / 2, '#D97706');
+                  },
+                  'Watch Ad for +250 Coins'
+                )
               }
-              className="bg-white border border-amber-200 hover:border-amber-400 rounded-2xl p-3.5 flex flex-col items-center gap-2 active:scale-95 transition text-center cursor-pointer shadow-sm"
+              className="bg-white border border-amber-200 hover:border-amber-400 rounded-2xl p-3 flex flex-col items-center gap-1.5 active:scale-95 transition text-center cursor-pointer shadow-sm"
             >
-              <Coins className="w-6 h-6 text-amber-500" />
-              <span className="text-xs font-extrabold text-slate-900">+180 Coins</span>
-              <span className="text-[11px] text-amber-600 flex items-center gap-1 font-bold">
-                <PlayCircle className="w-3.5 h-3.5" /> Watch Ad
+              <Coins className="w-5 h-5 text-amber-500" />
+              <span className="text-[11px] font-extrabold text-slate-900">+250 Coins</span>
+              <span className="text-[10px] text-amber-600 flex items-center gap-1 font-bold">
+                <PlayCircle className="w-3 h-3" /> Watch Ad
+              </span>
+            </button>
+
+            <button
+              onClick={() =>
+                onTriggerRewardedAd(
+                  'gems',
+                  () => {
+                    onUpdateState(prev => ({
+                      ...prev,
+                      gems: prev.gems + 3
+                    }));
+                    soundManager.playSound('upgrade', state.settings.soundFx);
+                    notify('+3 Scarce Gems credited.', 'success');
+                    onAddFloatingText?.('+3 Gems', window.innerWidth / 2, window.innerHeight / 2, '#0891B2');
+                  },
+                  'Watch Ad for +3 Gems'
+                )
+              }
+              className="bg-white border border-cyan-200 hover:border-cyan-400 rounded-2xl p-3 flex flex-col items-center gap-1.5 active:scale-95 transition text-center cursor-pointer shadow-sm"
+            >
+              <Gem className="w-5 h-5 text-cyan-500" />
+              <span className="text-[11px] font-extrabold text-slate-900">+3 Gems</span>
+              <span className="text-[10px] text-cyan-600 flex items-center gap-1 font-bold">
+                <PlayCircle className="w-3 h-3" /> Watch Ad
               </span>
             </button>
           </div>

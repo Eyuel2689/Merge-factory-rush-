@@ -240,6 +240,13 @@ export default function App() {
             void triggerFrequentInterstitial();
           }
         }}
+        onOpenCurrencyHub={() => {
+          setMarketSubTab('currency');
+          if (activeTab !== 'shop') {
+            setActiveTab('shop');
+            void triggerFrequentInterstitial();
+          }
+        }}
         onOpenSettings={() => {
           setActiveTab(prev => (prev === 'settings' ? 'factory' : 'settings'));
         }}
@@ -301,6 +308,7 @@ export default function App() {
             }
             onAddFloatingText={addFloatingText}
             onGoToWorkshop={() => setActiveTab('factory')}
+            onGoToEntertainment={() => setActiveTab('arcade')}
             initialSubTab={marketSubTab}
           />
         )}

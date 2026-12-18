@@ -10,7 +10,8 @@ export interface IapProductCatalogItem {
   title: string;
   subtitle: string;
   description: string;
-  fallbackPrice: string;
+  coinPrice: number;
+  gemPrice?: number;
   kind: IapProductKind;
   badge: string;
   icon: string;
@@ -31,9 +32,9 @@ export const IAP_CATALOG: IapProductCatalogItem[] = [
     title: 'Gem Pouch',
     subtitle: '+25 Scarce Gems',
     description: 'Compact reserve of 25 rare Gems for scarce workshop upgrades & Sovereign Crates.',
-    fallbackPrice: '$0.99',
+    coinPrice: 2000,
     kind: 'consumable',
-    badge: 'Scarce Gems',
+    badge: 'Gem Bundle',
     icon: '💎',
     gradient: 'from-cyan-400 to-sky-600',
     reward: { gems: 25 }
@@ -43,7 +44,7 @@ export const IAP_CATALOG: IapProductCatalogItem[] = [
     title: 'Gem Reserve Vault',
     subtitle: '+80 Scarce Gems',
     description: 'High-capacity reserve of 80 rare Gems (+15% bonus yield) for elite expansions.',
-    fallbackPrice: '$2.99',
+    coinPrice: 5800,
     kind: 'consumable',
     badge: 'Best Gem Value',
     icon: '💠',
@@ -54,8 +55,9 @@ export const IAP_CATALOG: IapProductCatalogItem[] = [
     productId: 'com.mergefactory.game.bundle_boosters',
     title: 'Tactical Booster Bundle',
     subtitle: '+2 All Consumables · +25 Energy',
-    description: 'Scarce mega supply drop: +2 Quick Charge, +2 Tier Promoter, +2 Overclock, +2 Magnet, and +25 Energy.',
-    fallbackPrice: '$1.99',
+    description: 'Mega supply drop: +2 Quick Charge, +2 Tier Promoter, +2 Overclock, +2 Magnet, and +25 Energy.',
+    coinPrice: 1400,
+    gemPrice: 14,
     kind: 'consumable',
     badge: 'Mega Supply Pack',
     icon: '🧰',
@@ -67,9 +69,10 @@ export const IAP_CATALOG: IapProductCatalogItem[] = [
     title: 'Sovereign Apex Crate',
     subtitle: 'Tier 5–6 Part · Overclock · +10 Gems',
     description: 'Flagship delivery: guaranteed Tier 5–6 part on your table, +1 Overclock Core, +20 Energy, and +10 Gems.',
-    fallbackPrice: '$3.99',
+    coinPrice: 2800,
+    gemPrice: 24,
     kind: 'consumable',
-    badge: 'Scarce Apex Drop',
+    badge: 'Apex Supply Drop',
     icon: '👑',
     gradient: 'from-amber-400 via-orange-500 to-rose-500',
     reward: {
@@ -84,7 +87,8 @@ export const IAP_CATALOG: IapProductCatalogItem[] = [
     title: 'Golden Turbine Charter',
     subtitle: 'Permanent +100% Plant Output · Full 25⚡ Refill',
     description: 'One-time permanent license doubling all automated machine & offline Coin generation plus an instant refill to 25⚡.',
-    fallbackPrice: '$4.99',
+    coinPrice: 4500,
+    gemPrice: 35,
     kind: 'non_consumable',
     badge: 'Permanent Charter',
     icon: '⚡',
@@ -98,7 +102,8 @@ export const IAP_CATALOG: IapProductCatalogItem[] = [
     title: 'Master Contract Charter',
     subtitle: 'Permanent +50% Contract Coins · +8 Vault Slots',
     description: 'One-time permanent license increasing all Client Contract Coin payouts by +50% and adding +8 Asset Vault slots.',
-    fallbackPrice: '$4.99',
+    coinPrice: 4500,
+    gemPrice: 35,
     kind: 'non_consumable',
     badge: 'Permanent Charter',
     icon: '🏛️',

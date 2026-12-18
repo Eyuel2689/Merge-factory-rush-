@@ -138,29 +138,36 @@ jobs:
           cd ..
           cp android/app/build/outputs/apk/release/app-release.apk aab-output/MergeFactory2D-test-ads.apk
 
-      - name: Upload Play Store AAB & Test APK
+      - name: Include Play Store graphics & 7 feature screenshots in unified package
+        run: |
+          mkdir -p aab-output/play-store-assets unified-release
+          cp -r play-store-assets/. aab-output/play-store-assets/
+          (cd aab-output && zip -r ../unified-release/MergeFactory2D-Unified-PlayStore-Package.zip .)
+
+      - name: Upload Unified Play Store Package (AAB + APK + Keystore + Store Assets)
         uses: actions/upload-artifact@v7
         with:
-          name: MergeFactory2D-PlayStore-AAB
+          name: MergeFactory2D-Unified-PlayStore-Package
           path: aab-output/
           retention-days: 14
 
-      - name: Publish direct AAB & APK download to GitHub Releases
+      - name: Publish Unified Package, AAB & APK to GitHub Releases
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest-android-build --yes --cleanup-tag || true
           gh release create latest-android-build \
+            unified-release/MergeFactory2D-Unified-PlayStore-Package.zip \
             aab-output/MergeFactory2D-release.aab \
             aab-output/MergeFactory2D-test-ads.apk \
             --target "${{ github.sha }}" \
-            --title "Latest Android Build" \
-            --notes "Direct downloads: MergeFactory2D-release.aab (Google Play Console) and MergeFactory2D-test-ads.apk (safe test ads for phone testing). Keep your upload keystore backup from the Actions Artifacts tab."
+            --title "Merge Factory 2D — Unified Play Store Build" \
+            --notes "Unified package includes MergeFactory2D-release.aab (Play Console), MergeFactory2D-test-ads.apk (test build), upload keystore backup, 512x512 App Icon, 1024x500 Feature Graphic, and 7 Play Store screenshots."
           {
-            echo "## Android Build Ready"
-            echo "- Direct Downloads (Releases): https://github.com/${{ github.repository }}/releases/tag/latest-android-build"
-            echo "- ZIP with keystore backup: scroll down to **Artifacts -> MergeFactory2D-PlayStore-AAB** on this page."
+            echo "## Unified Play Store Package Ready"
+            echo "- Unified ZIP (AAB + APK + Keystore + App Icon + Feature Graphic + 7 Screenshots): https://github.com/${{ github.repository }}/releases/tag/latest-android-build"
+            echo "- Also available under **Artifacts -> MergeFactory2D-Unified-PlayStore-Package** on this workflow run."
           } >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
